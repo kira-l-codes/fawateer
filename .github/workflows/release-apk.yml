@@ -73,6 +73,8 @@ jobs:
           APK=app/build/outputs/apk/release/app-release.apk
           test -f "$APK"
           ls -l "$APK"
+          AAPT="$(ls -d "${ANDROID_SDK_ROOT}"/build-tools/*/aapt2 | head -1)"
+          "$AAPT" dump badging "$APK" | head -3
           echo "### Release APK" >> "$GITHUB_STEP_SUMMARY"
           echo "app-release.apk ($(du -h "$APK" | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
 

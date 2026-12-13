@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0
+
+- The builder now follows the approved design: back arrow and title with the currency switch on one line,
+  the three document types as one compact row, the customer row with an avatar and a bordered picker button,
+  one card per item with a trash icon, a name field, the line total, a minus / quantity / plus stepper and a
+  unit price field that shows the currency, an «إضافة صنف» button, and a compact totals bar that leaves the
+  last card clear of it.
+- The app reads right to left on any phone, whatever the phone's language is.
+- Amounts and phone numbers keep their own direction inside the Arabic text, in the screens and in the PDFs.
+- The logo is drawn in the preview and on both PDFs, and no longer covers the document title.
+- Each PDF is named after its paper size, so the A4 and 80mm files no longer overwrite each other.
+- The 80mm print job goes out with an 80mm-wide paper size instead of A4.
+- The app checks the published releases on launch and offers a newer build.
+
 ## 0.1.0
 
 - Project set up: Kotlin + Jetpack Compose, package `lb.kiral.fatura`, app name «فاتورتي».
