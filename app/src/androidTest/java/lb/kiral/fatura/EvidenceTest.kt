@@ -1,5 +1,6 @@
 package lb.kiral.fatura
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -118,8 +119,16 @@ class EvidenceTest {
             Thread.sleep(2500)
         }
         globalBack()
-        globalBack()
         rule.waitForIdle()
+        // One back closes the share sheet; if the app ended up behind anything, bring it to the front.
+        if (rule.onAllNodesWithText("مشاركة PDF").fetchSemanticsNodes().isEmpty()) {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            context.startActivity(
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+            Thread.sleep(2500)
+            rule.waitForIdle()
+        }
         step("9-print-dialog") {
             tap("طباعة")
             Thread.sleep(4000)
