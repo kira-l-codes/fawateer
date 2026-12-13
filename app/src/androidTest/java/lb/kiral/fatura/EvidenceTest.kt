@@ -98,7 +98,7 @@ class EvidenceTest {
         step("3-customer-picker") { tap("اختيار زبون") }
         runCatching { tap("رجوع") }
 
-        step("4-preview-a4") { tap("معاينة فاتورة") }
+        step("4-preview-a4") { tap("معاينة الفاتورة") }
         step("5-preview-80mm") { tap("80mm") }
         runCatching { tap("A4") }
 
@@ -148,7 +148,7 @@ class EvidenceTest {
     /** Share and print open other apps' own windows; a failure here must not lose the captures above. */
     @Test
     fun shareAndPrintOpen() {
-        runCatching { tap("معاينة فاتورة") }
+        runCatching { tap("معاينة الفاتورة") }
         step("8-share-sheet") {
             tap("مشاركة PDF")
             Thread.sleep(2500)
