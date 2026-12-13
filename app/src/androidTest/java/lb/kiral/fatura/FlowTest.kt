@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -36,8 +37,10 @@ class FlowTest {
         rule.onNodeWithText("معاينة عرض سعر").performClick()
         rule.onNodeWithText("مشاركة PDF").assertIsDisplayed()
         rule.onNodeWithText("طباعة").assertIsDisplayed()
-        rule.onNodeWithText("حفظ").performClick()
-        rule.onNodeWithText("الفواتير").assertIsDisplayed()
+        rule.onAllNodesWithText("حفظ").onFirst().performClick()
+        // An empty document asks first, so confirm it.
+        runCatching { rule.onAllNodesWithText("حفظ").onLast().performClick() }
+        rule.onAllNodesWithText("الفواتير").onFirst().assertIsDisplayed()
     }
 
     @Test

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1
+
+- Every screen now starts below the status bar and stops above the navigation bar, so no title or button sits
+  under the clock, on any phone.
+- The invoices screen has a proper bar: back arrow, the title, and settings as an icon.
+- The invoice number can no longer be typed by accident: it comes from the running number in settings and
+  increments by one for each saved document.
+- Saving a document with no items asks first instead of quietly saving a 0.00 invoice.
+- The preview no longer shows an empty logo frame when no logo is set.
+
 ## 0.2.0
 
 - The builder now follows the approved design: back arrow and title with the currency switch on one line,

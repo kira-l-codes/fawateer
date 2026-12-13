@@ -1,9 +1,16 @@
 package lb.kiral.fatura.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
@@ -30,6 +37,18 @@ private val FaturaColors = lightColorScheme(
 fun FaturaTheme(content: @Composable () -> Unit) {
     // The app is Arabic only, so it reads right to left on any phone, whatever the phone's own language is.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        MaterialTheme(colorScheme = FaturaColors, content = content)
+        MaterialTheme(colorScheme = FaturaColors) {
+            // Edge-to-edge is enforced on newer Android, so every screen starts below the status bar
+            // and stops above the navigation bar, while the paper colour runs behind both.
+            Box(modifier = Modifier.fillMaxSize().background(Paper)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                ) {
+                    content()
+                }
+            }
+        }
     }
 }

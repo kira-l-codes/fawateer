@@ -91,7 +91,12 @@ class EvidenceTest {
         step("5-preview-80mm") { tap("80mm") }
         runCatching { tap("A4") }
 
-        step("6-saved-list") { tap("حفظ") }
+        step("6-saved-list") {
+            tap("حفظ")
+            Thread.sleep(600)
+            runCatching { rule.onAllNodesWithText("حفظ").onLast().performClick() }
+            Thread.sleep(800)
+        }
         step("7-settings") {
             Thread.sleep(800)
             tap("الإعدادات")

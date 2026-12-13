@@ -118,14 +118,12 @@ fun BuilderScreen(
                 PanelCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("رقم ${draft.type.title}", color = Muted, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                        OutlinedTextField(
-                            value = draft.number.toString().padStart(4, '0'),
-                            onValueChange = { text ->
-                                val digits = text.filter { it.isDigit() }.take(6)
-                                onDraftChange(draft.copy(number = digits.toIntOrNull() ?: 1))
-                            },
-                            singleLine = true,
-                            modifier = Modifier.width(112.dp)
+                        // Comes straight from the running number in settings, so it cannot jump.
+                        Text(
+                            ltr(draft.number.toString().padStart(4, '0')),
+                            color = Navy,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }

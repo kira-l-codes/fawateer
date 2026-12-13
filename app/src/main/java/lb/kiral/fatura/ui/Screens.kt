@@ -14,16 +14,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +76,25 @@ fun PreviewScreen(
     onSave: () -> Unit,
     onBack: () -> Unit
 ) {
+    var askAboutEmpty by remember { mutableStateOf(false) }
+    val hasNothingInIt = invoice.items.none { item ->
+        item.name.isNotBlank() || item.unitPrice > 0.0 || item.qty > 1
+    }
+
+    if (askAboutEmpty) {
+        AlertDialog(
+            onDismissRequest = { askAboutEmpty = false },
+            title = { Text("الفاتورة بلا أصناف") },
+            text = { Text("ما في ولا صنف بالفاتورة. بتحب تحفظها مع هيك؟") },
+            confirmButton = {
+                TextButton(onClick = { askAboutEmpty = false; onSave() }) { Text("حفظ") }
+            },
+            dismissButton = {
+                TextButton(onClick = { askAboutEmpty = false }) { Text("رجوع") }
+            }
+        )
+    }
+
     Box(modifier = Modifier.fillMaxSize().background(Paper)) {
         Column(modifier = Modifier.fillMaxSize()) {
             TopBarPublic("معاينة ${invoice.type.title}", onBack = onBack)
@@ -112,12 +141,6 @@ fun PreviewScreen(
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier.width(if (paper == PaperSize.A4) 46.dp else 30.dp)
                                         .height(if (paper == PaperSize.A4) 46.dp else 30.dp)
-                                )
-                            } else {
-                                Box(
-                                    modifier = Modifier.width(if (paper == PaperSize.A4) 46.dp else 30.dp)
-                                        .height(if (paper == PaperSize.A4) 46.dp else 30.dp)
-                                        .border(1.dp, Line, RoundedCornerShape(6.dp))
                                 )
                             }
                         }
@@ -208,7 +231,7 @@ fun PreviewScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Navy)
                     ) { Text("طباعة") }
                     Button(
-                        onClick = onSave,
+                        onClick = { if (hasNothingInIt) askAboutEmpty = true else onSave() },
                         modifier = Modifier.weight(1f).height(48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = Color.White)
                     ) { Text("حفظ") }
@@ -332,17 +355,30 @@ fun InvoicesScreen(
     Box(modifier = Modifier.fillMaxSize().background(Paper)) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("الفواتير", fontSize = 21.sp, fontWeight = FontWeight.SemiBold, color = Navy, modifier = Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .border(1.dp, Line, CircleShape)
+                        .clickable { onBack() },
+                    contentAlignment = Alignment.Center
+                ) { Text("→", fontSize = 17.sp, color = Navy) }
+                Spacer(Modifier.width(10.dp))
                 Text(
-                    "الإعدادات",
+                    "الفواتير",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = Navy,
-                    fontSize = 13.sp,
-                    modifier = Modifier.clickable { onSettings() }.padding(6.dp)
+                    modifier = Modifier.weight(1f)
                 )
-                Text("رجوع", color = Orange, fontSize = 15.sp, modifier = Modifier.clickable { onBack() }.padding(6.dp))
+                Icon(
+                    imageVector = Icons.Outlined.Settings,
+                    contentDescription = "الإعدادات",
+                    tint = Navy,
+                    modifier = Modifier.size(22.dp).clickable { onSettings() }
+                )
             }
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 OutlinedTextField(
