@@ -34,7 +34,7 @@ import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Storefront
-import androidx.compose.material.icons.outlined.WhatsApp
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -133,7 +133,7 @@ fun PreviewScreen(
             Column(modifier = Modifier.fillMaxWidth().background(Surface)) {
                 Hairline()
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.gutter, vertical = 12.dp)) {
-                    PrimaryButton(text = "مشاركة PDF", onClick = onShare, icon = Icons.Outlined.WhatsApp)
+                    PrimaryButton(text = "مشاركة PDF", onClick = onShare, icon = Icons.Outlined.Share)
                     Spacer(Modifier.height(8.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SecondaryButton(

@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -78,7 +80,7 @@ fun FaturaTopBar(
 @Composable
 fun CircleIconButton(
     onClick: () -> Unit,
-    icon: ImageVector = androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ArrowForward,
+    icon: ImageVector = Icons.Outlined.ArrowForward,
     description: String = "رجوع"
 ) {
     Box(

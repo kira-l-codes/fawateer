@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+
 package lb.kiral.fatura.ui
 
 import androidx.compose.foundation.background
