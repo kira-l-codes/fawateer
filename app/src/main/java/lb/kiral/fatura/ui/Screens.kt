@@ -47,6 +47,8 @@ import lb.kiral.fatura.PaperSize
 import lb.kiral.fatura.data.Settings
 import lb.kiral.fatura.formatDate
 import lb.kiral.fatura.formatMoney
+import lb.kiral.fatura.formatMoneyUi
+import lb.kiral.fatura.ltr
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -90,7 +92,7 @@ fun PreviewScreen(
                                 )
                                 if (settings.phone.isNotBlank()) {
                                     Text(
-                                        settings.phone,
+                                        ltr(settings.phone),
                                         color = Muted,
                                         fontSize = 10.sp,
                                         textAlign = TextAlign.Right,
@@ -153,8 +155,8 @@ fun PreviewScreen(
                             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                                 Text(item.name, fontSize = 11.sp, color = Navy, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
                                 Text(item.qty.toString(), fontSize = 11.sp, color = Navy, modifier = Modifier.width(46.dp), textAlign = TextAlign.Right)
-                                Text(formatMoney(item.unitPrice, invoice.money), fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp), textAlign = TextAlign.Right)
-                                Text(formatMoney(item.total, invoice.money), fontSize = 11.sp, color = Navy, modifier = Modifier.width(74.dp), textAlign = TextAlign.Right)
+                                Text(formatMoneyUi(item.unitPrice, invoice.money), fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp), textAlign = TextAlign.Right)
+                                Text(formatMoneyUi(item.total, invoice.money), fontSize = 11.sp, color = Navy, modifier = Modifier.width(74.dp), textAlign = TextAlign.Right)
                             }
                             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Line))
                         }
@@ -162,17 +164,17 @@ fun PreviewScreen(
                         Spacer(Modifier.height(10.dp))
                         Row(modifier = Modifier.fillMaxWidth()) {
                             Text("المجموع", fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
-                            Text(formatMoney(invoice.subtotal, invoice.money), fontSize = 11.sp, color = Navy, textAlign = TextAlign.Left, modifier = Modifier.width(86.dp))
+                            Text(formatMoneyUi(invoice.subtotal, invoice.money), fontSize = 11.sp, color = Navy, textAlign = TextAlign.Left, modifier = Modifier.width(86.dp))
                         }
                         if (invoice.discount > 0.0) {
                             Row(modifier = Modifier.fillMaxWidth()) {
                                 Text("خصم", fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
-                                Text("- " + formatMoney(invoice.discount, invoice.money), fontSize = 11.sp, color = Muted, textAlign = TextAlign.Left, modifier = Modifier.width(86.dp))
+                                Text("- " + formatMoneyUi(invoice.discount, invoice.money), fontSize = 11.sp, color = Muted, textAlign = TextAlign.Left, modifier = Modifier.width(86.dp))
                             }
                         }
                         Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                             Text("الإجمالي", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Navy, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
-                            Text(formatMoney(invoice.total, invoice.money), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Orange, textAlign = TextAlign.Left, modifier = Modifier.width(86.dp))
+                            Text(formatMoneyUi(invoice.total, invoice.money), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Orange, textAlign = TextAlign.Left, modifier = Modifier.width(86.dp))
                         }
                         if (invoice.note.isNotBlank()) {
                             Spacer(Modifier.height(12.dp))
@@ -260,7 +262,7 @@ fun CustomersScreen(
                                 ) {
                                     Text(customer.name, fontSize = 16.sp, color = Navy, fontWeight = FontWeight.Medium)
                                     if (customer.phone.isNotBlank()) {
-                                        Text(customer.phone, fontSize = 13.sp, color = Muted)
+                                        Text(ltr(customer.phone), fontSize = 13.sp, color = Muted)
                                     }
                                 }
                                 Text(
@@ -359,7 +361,7 @@ fun InvoicesScreen(
                                         color = Muted
                                     )
                                 }
-                                Text(formatMoney(invoice.total, invoice.money), fontSize = 15.sp, color = Navy, fontWeight = FontWeight.Medium)
+                                Text(formatMoneyUi(invoice.total, invoice.money), fontSize = 15.sp, color = Navy, fontWeight = FontWeight.Medium)
                             }
                         }
                     }

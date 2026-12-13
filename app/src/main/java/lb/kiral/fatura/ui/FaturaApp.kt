@@ -51,6 +51,8 @@ import lb.kiral.fatura.data.Settings
 import lb.kiral.fatura.data.Store
 import lb.kiral.fatura.formatDate
 import lb.kiral.fatura.formatMoney
+import lb.kiral.fatura.formatMoneyUi
+import lb.kiral.fatura.ltr
 import lb.kiral.fatura.BuildConfig
 import lb.kiral.fatura.pdf.PdfActions
 import lb.kiral.fatura.update.UpdateCheck
@@ -332,7 +334,7 @@ private fun BuilderScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(draft.customer.name.ifBlank { "بلا زبون" }, fontSize = 18.sp, color = Navy)
                             if (draft.customer.phone.isNotBlank()) {
-                                Text(draft.customer.phone, color = Muted, fontSize = 14.sp)
+                                Text(ltr(draft.customer.phone), color = Muted, fontSize = 14.sp)
                             }
                         }
                         Button(
@@ -395,7 +397,7 @@ private fun BuilderScreen(
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                formatMoney(item.total, draft.money),
+                                formatMoneyUi(item.total, draft.money),
                                 fontSize = 16.sp,
                                 color = Navy,
                                 modifier = Modifier.weight(1f)
@@ -450,7 +452,7 @@ private fun BuilderScreen(
             Column(modifier = Modifier.fillMaxWidth().background(Color.White).padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text("المجموع", color = Muted, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                    Text(formatMoney(subtotal, draft.money), color = Navy, fontSize = 16.sp)
+                    Text(formatMoneyUi(subtotal, draft.money), color = Navy, fontSize = 16.sp)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("خصم", color = Muted, modifier = Modifier.weight(1f))
@@ -460,12 +462,13 @@ private fun BuilderScreen(
                             onDraftChange(draft.copy(discount = text.toDoubleOrNull() ?: 0.0))
                         },
                         singleLine = true,
-                        modifier = Modifier.width(110.dp)
+                        placeholder = { Text("0") },
+                        modifier = Modifier.width(96.dp)
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text("الإجمالي", color = Navy, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Text(formatMoney(total, draft.money), color = Orange, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(formatMoneyUi(total, draft.money), color = Orange, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(8.dp))
                 Button(

@@ -94,10 +94,10 @@ object InvoicePdf {
         }
         drawLogo(canvas, settings, left, margin, 52f)
 
-        text(canvas, invoice.label, left, margin + 16f, paint(12f, NAVY, true), false)
-        text(canvas, formatDate(invoice.date), left, margin + 32f, paint(10f, MUTED), false)
+        text(canvas, invoice.label, left, margin + 74f, paint(12f, NAVY, true), false)
+        text(canvas, formatDate(invoice.date), left, margin + 90f, paint(10f, MUTED), false)
 
-        var y = margin + 58f
+        var y = margin + 104f
         val divider = paint(1f, LINE)
         canvas.drawLine(left, y, right, y, divider)
         y += 18f

@@ -46,6 +46,12 @@ data class Invoice(
 fun formatDate(epochMillis: Long): String =
     SimpleDateFormat("dd/MM/yyyy", Locale.US).format(Date(epochMillis))
 
+/** Keeps a Latin amount or number reading left to right inside the Arabic layout. */
+fun ltr(value: String): String = "\u2066" + value + "\u2069"
+
+/** Money for the screen: the amount keeps its own direction, so "$ 12.50" never flips. */
+fun formatMoneyUi(value: Double, money: Money): String = ltr(formatMoney(value, money))
+
 /** 12.50 -> "$ 12.50", 150000 -> "150,000 ل.ل" */
 fun formatMoney(value: Double, money: Money): String {
     val decimals = if (money == Money.LBP) 0 else 2
