@@ -146,6 +146,15 @@ class EvidenceTest {
             Thread.sleep(4000)
         }
         globalBack()
+        Thread.sleep(1500)
+        // The same print screen with the 80mm receipt paper selected.
+        step("11-print-dialog-80mm") {
+            tap("80mm")
+            Thread.sleep(800)
+            tap("طباعة")
+            Thread.sleep(4000)
+        }
+        globalBack()
         Thread.sleep(1000)
     }
 
