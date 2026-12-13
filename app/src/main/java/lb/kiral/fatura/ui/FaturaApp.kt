@@ -89,6 +89,7 @@ fun FaturaApp(store: Store, filesDir: File) {
         Screen.BUILDER -> BuilderScreen(
             draft = draft,
             settings = settings,
+            notes = notes,
             onDraftChange = { draft = it },
             onPickCustomer = { screen = Screen.CUSTOMERS },
             onOpenInvoices = { screen = Screen.INVOICES },
@@ -232,6 +233,7 @@ private fun Panel(content: @Composable () -> Unit) {
 private fun BuilderScreen(
     draft: Invoice,
     settings: Settings,
+    notes: List<String>,
     onDraftChange: (Invoice) -> Unit,
     onPickCustomer: () -> Unit,
     onOpenInvoices: () -> Unit,
