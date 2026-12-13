@@ -93,7 +93,7 @@ class EvidenceTest {
 
         step("6-saved-list") { tap("حفظ") }
         step("7-settings") {
-            tap("فاتورة جديدة")
+            Thread.sleep(800)
             tap("الإعدادات")
         }
 

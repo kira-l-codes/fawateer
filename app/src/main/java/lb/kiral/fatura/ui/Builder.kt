@@ -365,30 +365,29 @@ private fun ItemCard(
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.weight(1f)
                 )
-                // Left to right like the approved design: minus, the quantity, plus.
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .border(1.dp, Line, CircleShape)
-                            .clickable { onQty(item.qty - 1) },
-                        contentAlignment = Alignment.Center
-                    ) { Text("−", fontSize = 16.sp, color = Navy) }
-                    Text(
-                        item.qty.toString(),
-                        fontSize = 16.sp,
-                        color = Navy,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.width(34.dp)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .border(1.dp, Line, CircleShape)
-                            .clickable { onQty(item.qty + 1) },
-                        contentAlignment = Alignment.Center
-                    ) { Text("+", fontSize = 16.sp, color = Navy) }
-                }
+                // The approved design reads minus, quantity, plus from left to right,
+                // which in this right-to-left layout means plus is written first.
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .border(1.dp, Line, CircleShape)
+                        .clickable { onQty(item.qty + 1) },
+                    contentAlignment = Alignment.Center
+                ) { Text("+", fontSize = 16.sp, color = Navy) }
+                Text(
+                    item.qty.toString(),
+                    fontSize = 16.sp,
+                    color = Navy,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.width(34.dp)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .border(1.dp, Line, CircleShape)
+                        .clickable { onQty(item.qty - 1) },
+                    contentAlignment = Alignment.Center
+                ) { Text("−", fontSize = 16.sp, color = Navy) }
                 Spacer(Modifier.width(8.dp))
                 OutlinedTextField(
                     value = if (item.unitPrice == 0.0) "" else item.unitPrice.toString(),
