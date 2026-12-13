@@ -515,7 +515,8 @@ private fun InvoiceRow(invoice: Invoice, onClick: () -> Unit) {
                     textAlign = TextAlign.Right
                 )
                 Spacer(Modifier.width(8.dp))
-                Text("#" + ltr(invoice.number.toString().padStart(4, '0')), style = FaturaType.monoSm)
+                // The hash and the digits are isolated together, so the hash cannot jump to the other end.
+                Text(ltr("#" + invoice.number.toString().padStart(4, '0')), style = FaturaType.monoSm)
             }
             Spacer(Modifier.height(2.dp))
             Text(

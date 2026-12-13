@@ -166,8 +166,11 @@ class EvidenceTest {
         }
 
         step("7b-settings-notes", "حول التطبيق") {
-            rule.onAllNodesWithText("إيصال استلام").onFirst().performTouchInput { swipeUp() }
-            Thread.sleep(900)
+            // Two swipes on a row that exists on this screen, so the notes card comes into frame.
+            repeat(2) {
+                rule.onAllNodesWithText("بداية ترقيم فاتورة").onFirst().performTouchInput { swipeUp() }
+                Thread.sleep(700)
+            }
         }
 
         File(evidenceDir(), "log.txt").writeText(
