@@ -120,7 +120,7 @@ fun FaturaApp(store: Store, filesDir: File) {
                 },
                 onPrint = {
                     val file = PdfActions.write(filesDir, invoice, settings, paper)
-                    PdfActions.print(context, file, invoice.label)
+                    PdfActions.print(context, file, invoice.label, paper)
                 },
                 onSave = {
                     val saved = store.saveInvoice(invoice)

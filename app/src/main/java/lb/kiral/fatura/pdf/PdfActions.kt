@@ -38,10 +38,16 @@ object PdfActions {
         context.startActivity(Intent.createChooser(intent, "مشاركة الفاتورة"))
     }
 
-    fun print(context: Context, file: File, jobName: String) {
+    fun print(context: Context, file: File, jobName: String, paper: PaperSize = PaperSize.A4) {
         val manager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
+        val media = if (paper == PaperSize.RECEIPT_80) {
+            // 80mm roll, as mils: the width is what matters for the receipt layout.
+            PrintAttributes.MediaSize("receipt80", "80mm receipt", 3150, 11000)
+        } else {
+            PrintAttributes.MediaSize.ISO_A4
+        }
         val attributes = PrintAttributes.Builder()
-            .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+            .setMediaSize(media)
             .build()
         manager.print(jobName, PdfFileAdapter(file), attributes)
     }
