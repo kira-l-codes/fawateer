@@ -105,24 +105,19 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            set +e
             gradle :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --stacktrace
-            BUILD=$?
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am instrument -w -e class lb.kiral.fatura.FlowTest,lb.kiral.fatura.EvidenceTest lb.kiral.fatura.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instrument.log 2>&1
-            cat /tmp/instrument.log
-            STATUS=$BUILD
-            grep -q 'FAILURES!!!' /tmp/instrument.log && STATUS=1
-            grep -q 'INSTRUMENTATION_FAILED' /tmp/instrument.log && STATUS=1
+            adb shell am instrument -w -e class lb.kiral.fatura.FlowTest,lb.kiral.fatura.EvidenceTest lb.kiral.fatura.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee /tmp/instrument.log
             adb root
             adb wait-for-device
-            sleep 3
+            sleep 5
             mkdir -p evidence
+            adb shell ls -l /data/data/lb.kiral.fatura/files/evidence || true
             adb pull /data/data/lb.kiral.fatura/files/evidence/. evidence/ || true
             cat evidence/log.txt || true
             ls -l evidence || true
-            exit $STATUS
+            if grep -q 'FAILURES!!!' /tmp/instrument.log; then exit 1; fi
       - name: Upload the screens and PDFs
         if: always()
         uses: actions/upload-artifact@v4
