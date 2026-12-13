@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -113,8 +115,9 @@ class EvidenceTest {
         }
 
         step("7b-settings-notes") {
-            rule.onAllNodesWithText("الملاحظات").onFirst().performScrollTo()
-            Thread.sleep(700)
+            // The notes heading is already on screen, so scrollTo is a no-op; swipe the page instead.
+            rule.onAllNodesWithText("إيصال استلام").onFirst().performTouchInput { swipeUp() }
+            Thread.sleep(900)
         }
 
         File(evidenceDir(), "log.txt").writeText(
