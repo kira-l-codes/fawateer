@@ -302,7 +302,8 @@ fun CustomersScreen(
     onPick: (Customer) -> Unit,
     onAdd: (Customer) -> Unit,
     onDelete: (Customer) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    showBack: Boolean = false
 ) {
     var query by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
@@ -315,7 +316,8 @@ fun CustomersScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             FaturaTopBar(
                 title = "اختيار زبون",
-                onBack = null,
+                // The way back to a half-filled draft matters more than a tidier header.
+                onBack = if (showBack) onBack else null,
                 trailing = {
                     Row(
                         modifier = Modifier

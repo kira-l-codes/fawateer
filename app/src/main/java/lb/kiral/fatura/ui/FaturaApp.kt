@@ -52,6 +52,8 @@ fun FaturaApp(store: Store, filesDir: File) {
     var previewing by remember { mutableStateOf<Invoice?>(null) }
     var draft by remember { mutableStateOf(emptyInvoice(settings)) }
     var update by remember { mutableStateOf<UpdateCheck.Release?>(null) }
+    // True when the customer list was opened from the builder, so it can offer the way back to the draft.
+    var customersFromBuilder by remember { mutableStateOf(false) }
 
     var downloading by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf(0f) }
@@ -180,7 +182,10 @@ fun FaturaApp(store: Store, filesDir: File) {
             settings = settings,
             notes = notes,
             onDraftChange = { draft = it },
-            onPickCustomer = { screen = Screen.CUSTOMERS },
+            onPickCustomer = {
+                customersFromBuilder = true
+                screen = Screen.CUSTOMERS
+            },
             onOpenInvoices = { screen = Screen.INVOICES },
             onOpenSettings = { screen = Screen.SETTINGS },
             onPreview = {
@@ -237,7 +242,11 @@ fun FaturaApp(store: Store, filesDir: File) {
                 store.deleteCustomer(customer)
                 customers = store.loadCustomers()
             },
-            onBack = { screen = Screen.BUILDER }
+            onBack = {
+                customersFromBuilder = false
+                screen = Screen.BUILDER
+            },
+            showBack = customersFromBuilder
         )
 
         Screen.INVOICES -> InvoicesScreen(
@@ -271,7 +280,10 @@ fun FaturaApp(store: Store, filesDir: File) {
     if (screen == Screen.INVOICES || screen == Screen.CUSTOMERS || screen == Screen.SETTINGS) {
         FaturaBottomBar(
             onInvoices = { screen = Screen.INVOICES },
-            onCustomers = { screen = Screen.CUSTOMERS },
+            onCustomers = {
+                customersFromBuilder = false
+                screen = Screen.CUSTOMERS
+            },
             onSettings = { screen = Screen.SETTINGS },
             onNew = {
                 draft = emptyInvoice(settings)
