@@ -164,21 +164,38 @@ fun PreviewScreen(
                         }
                         Spacer(Modifier.height(12.dp))
 
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            Text("الصنف", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
-                            Text("الكمية", fontSize = 10.sp, color = Muted, modifier = Modifier.width(46.dp), textAlign = TextAlign.Right)
-                            Text("السعر", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp), textAlign = TextAlign.Right)
-                            Text("الإجمالي", fontSize = 10.sp, color = Muted, modifier = Modifier.width(74.dp), textAlign = TextAlign.Right)
-                        }
-                        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Line))
-                        invoice.items.forEach { item ->
-                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                                Text(item.name, fontSize = 11.sp, color = Navy, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
-                                Text(item.qty.toString(), fontSize = 11.sp, color = Navy, modifier = Modifier.width(46.dp), textAlign = TextAlign.Right)
-                                Text(formatMoneyUi(item.unitPrice, invoice.money), fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp), textAlign = TextAlign.Right)
-                                Text(formatMoneyUi(item.total, invoice.money), fontSize = 11.sp, color = Navy, modifier = Modifier.width(74.dp), textAlign = TextAlign.Right)
+                        if (paper == PaperSize.RECEIPT_80) {
+                            // A receipt column is too narrow for four columns, so each item is stacked.
+                            invoice.items.forEach { item ->
+                                Text(item.name, fontSize = 11.sp, color = Navy, modifier = Modifier.fillMaxWidth())
+                                Row(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                                    Text(
+                                        item.qty.toString() + " × " + formatMoneyUi(item.unitPrice, invoice.money),
+                                        fontSize = 10.sp,
+                                        color = Muted,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(formatMoneyUi(item.total, invoice.money), fontSize = 11.sp, color = Navy)
+                                }
+                                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Line))
+                            }
+                        } else {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                Text("الصنف", fontSize = 10.sp, color = Muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
+                                Text("الكمية", fontSize = 10.sp, color = Muted, modifier = Modifier.width(46.dp), textAlign = TextAlign.Right)
+                                Text("السعر", fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp), textAlign = TextAlign.Right)
+                                Text("الإجمالي", fontSize = 10.sp, color = Muted, modifier = Modifier.width(74.dp), textAlign = TextAlign.Right)
                             }
                             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Line))
+                            invoice.items.forEach { item ->
+                                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                                    Text(item.name, fontSize = 11.sp, color = Navy, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
+                                    Text(item.qty.toString(), fontSize = 11.sp, color = Navy, modifier = Modifier.width(46.dp), textAlign = TextAlign.Right)
+                                    Text(formatMoneyUi(item.unitPrice, invoice.money), fontSize = 10.sp, color = Muted, modifier = Modifier.width(70.dp), textAlign = TextAlign.Right)
+                                    Text(formatMoneyUi(item.total, invoice.money), fontSize = 11.sp, color = Navy, modifier = Modifier.width(74.dp), textAlign = TextAlign.Right)
+                                }
+                                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Line))
+                            }
                         }
 
                         Spacer(Modifier.height(10.dp))

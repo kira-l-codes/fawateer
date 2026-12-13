@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- The 80mm preview stacks each item on two lines, like the printed receipt, instead of squeezing four
+  columns into a receipt width and breaking the item name.
+
 ## 0.2.1
 
 - Every screen now starts below the status bar and stops above the navigation bar, so no title or button sits
