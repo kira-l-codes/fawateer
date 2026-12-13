@@ -98,7 +98,13 @@ class EvidenceTest {
         step("3-customer-picker") { tap("اختيار زبون") }
         runCatching { tap("رجوع") }
 
-        step("4-preview-a4") { tap("معاينة الفاتورة") }
+        step("4-preview-a4") {
+            // The button sits at the end of the builder, so bring it into view first.
+            runCatching { rule.onAllNodesWithText("معاينة الفاتورة").onFirst().performScrollTo() }
+            Thread.sleep(400)
+            tap("معاينة الفاتورة")
+            Thread.sleep(700)
+        }
         step("5-preview-80mm") { tap("80mm") }
         runCatching { tap("A4") }
 
