@@ -14,6 +14,9 @@ object UpdateCheck {
 
     data class Release(val tag: String, val apkUrl: String)
 
+    /** Set by a test that needs the app to believe it is an older build than it is. */
+    var localVersionOverride: String? = null
+
     fun latest(): Release? = runCatching {
         val connection = URL(API).openConnection() as HttpURLConnection
         connection.connectTimeout = 8000

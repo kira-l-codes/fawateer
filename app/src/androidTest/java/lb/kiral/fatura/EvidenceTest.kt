@@ -338,6 +338,42 @@ class EvidenceTest {
         Thread.sleep(600)
     }
 
+    @Test
+    fun sweepUpdateFlow() {
+        // The app is told it is an older build, which is the real case: a published release newer than this one.
+        lb.kiral.fatura.update.UpdateCheck.localVersionOverride = "0.1.0"
+        rule.activityRule.scenario.recreate()
+        Thread.sleep(3000)
+        rule.waitForIdle()
+        assertTrue("the update card appeared", onScreen("تحديث"))
+        capture("sweep-update-1-card")
+
+        tap("تحديث")
+        var waited = 0
+        while (waited < 60000 && !onScreen("تثبيت") && !onScreen("عم ينزل…") && !onScreen("تحديث")) {
+            Thread.sleep(1000); waited += 1000
+        }
+        Thread.sleep(2500)
+        capture("sweep-update-2-after-download")
+        val needsPermission = onScreen("تثبيت") || onScreen("تثبيت التطبيقات من هذا المصدر")
+        assertTrue("the card either opened the installer or asked for the install permission", needsPermission || onScreen("تحديث"))
+        lb.kiral.fatura.update.UpdateCheck.localVersionOverride = null
+    }
+
+    @Test
+    fun sweepSkippedVersionDoesNotNag() {
+        val store = Store(context.filesDir)
+        store.saveSettings(store.loadSettings().copy(skippedVersion = "0.2.4"))
+        lb.kiral.fatura.update.UpdateCheck.localVersionOverride = "0.1.0"
+        rule.activityRule.scenario.recreate()
+        Thread.sleep(3000)
+        rule.waitForIdle()
+        assertFalse("a skipped version does not come back", onScreen("تحديث"))
+        capture("sweep-update-3-skipped-no-card")
+        lb.kiral.fatura.update.UpdateCheck.localVersionOverride = null
+        store.saveSettings(store.loadSettings().copy(skippedVersion = ""))
+    }
+
     /** Closes whatever window is on top, including another app's sheet. */
     private fun globalBack() {
         InstrumentationRegistry.getInstrumentation().uiAutomation

@@ -63,7 +63,7 @@ fun FaturaApp(store: Store, filesDir: File) {
     LaunchedEffect(Unit) {
         val release = withContext(Dispatchers.IO) { UpdateCheck.latest() }
         if (release != null &&
-            UpdateCheck.isNewer(release.tag, BuildConfig.VERSION_NAME) &&
+            UpdateCheck.isNewer(release.tag, UpdateCheck.localVersionOverride ?: BuildConfig.VERSION_NAME) &&
             release.tag != settings.skippedVersion
         ) {
             update = release
