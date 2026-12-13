@@ -356,7 +356,18 @@ class EvidenceTest {
         Thread.sleep(2500)
         capture("sweep-update-2-after-download")
         val needsPermission = onScreen("تثبيت") || onScreen("تثبيت التطبيقات من هذا المصدر")
-        assertTrue("the card either opened the installer or asked for the install permission", needsPermission || onScreen("تحديث"))
+        assertTrue("the download finished and the card asks for the install permission", needsPermission)
+
+        // With the permission granted, the same button must open the system installer.
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES allow")
+        Thread.sleep(1200)
+        tap("تثبيت")
+        Thread.sleep(4000)
+        capture("sweep-update-3-installer")
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES deny")
+        globalBack()
         lb.kiral.fatura.update.UpdateCheck.localVersionOverride = null
     }
 
@@ -369,7 +380,7 @@ class EvidenceTest {
         Thread.sleep(3000)
         rule.waitForIdle()
         assertFalse("a skipped version does not come back", onScreen("تحديث"))
-        capture("sweep-update-3-skipped-no-card")
+        capture("sweep-update-4-skipped-no-card")
         lb.kiral.fatura.update.UpdateCheck.localVersionOverride = null
         store.saveSettings(store.loadSettings().copy(skippedVersion = ""))
     }
