@@ -104,7 +104,11 @@ fun BuilderScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(10.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Text("الفواتير", color = Muted, fontSize = 11.sp, modifier = Modifier.clickable { onOpenInvoices() }.padding(horizontal = 4.dp, vertical = 2.dp))
+                    Text("الإعدادات", color = Muted, fontSize = 11.sp, modifier = Modifier.clickable { onOpenSettings() }.padding(horizontal = 4.dp, vertical = 2.dp))
+                }
+                Spacer(Modifier.height(6.dp))
 
                 // Invoice number
                 PanelCard {
@@ -164,25 +168,18 @@ fun BuilderScreen(
                 // Date and note
                 PanelCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("التاريخ", color = Muted, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                        Text(ltr(formatDate(draft.date)), color = Navy, fontSize = 16.sp)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                PanelCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("الملاحظة", color = Muted, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text("التاريخ", color = Muted, fontSize = 13.sp)
+                        Text(ltr(formatDate(draft.date)), color = Navy, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
+                        Spacer(Modifier.weight(1f))
                         Text(
-                            if (draft.note.isBlank()) "بلا ملاحظة" else draft.note,
-                            color = if (draft.note.isBlank()) Muted else Navy,
-                            fontSize = 13.sp,
-                            textAlign = TextAlign.Left,
-                            maxLines = 1,
-                            modifier = Modifier.width(190.dp).clickable { showNotes = true }
+                            if (draft.note.isBlank()) "بلا ملاحظة" else "ملاحظة",
+                            color = if (draft.note.isBlank()) Muted else Orange,
+                            fontSize = 12.sp,
+                            modifier = Modifier.clickable { showNotes = true }.padding(4.dp)
                         )
                     }
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text("الأصناف", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Navy)
@@ -231,52 +228,38 @@ fun BuilderScreen(
             }
 
             // Compact pinned totals bar.
-            Column(modifier = Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 14.dp, vertical = 6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text("المجموع", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    Text(formatMoneyUi(draft.subtotal, draft.money), color = Navy, fontSize = 14.sp)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text("خصم", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text("المجموع", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Text(formatMoneyUi(draft.subtotal, draft.money), color = Navy, fontSize = 13.sp)
+                    Spacer(Modifier.width(12.dp))
+                    Text("خصم", color = Muted, fontSize = 12.sp)
                     OutlinedTextField(
                         value = if (draft.discount == 0.0) "" else draft.discount.toString(),
                         onValueChange = { text ->
                             onDraftChange(draft.copy(discount = text.toDoubleOrNull() ?: 0.0))
                         },
                         singleLine = true,
-                        placeholder = { Text("0", fontSize = 13.sp) },
-                        modifier = Modifier.width(96.dp).height(46.dp)
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
+                        placeholder = { Text("0", fontSize = 12.sp) },
+                        modifier = Modifier.width(72.dp).height(40.dp)
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text("الإجمالي", color = Navy, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text("الإجمالي", color = Navy, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Text(
                         formatMoneyUi(draft.total, draft.money),
                         color = Orange,
-                        fontSize = 20.sp,
+                        fontSize = 19.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(4.dp))
                 Button(
                     onClick = onPreview,
-                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Orange)
-                ) { Text("معاينة ${draft.type.title}", fontSize = 16.sp) }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    Text(
-                        "الفواتير",
-                        color = Muted,
-                        fontSize = 12.sp,
-                        modifier = Modifier.clickable { onOpenInvoices() }.padding(6.dp)
-                    )
-                    Text(
-                        "الإعدادات",
-                        color = Muted,
-                        fontSize = 12.sp,
-                        modifier = Modifier.clickable { onOpenSettings() }.padding(6.dp)
-                    )
-                }
+                ) { Text("معاينة ${draft.type.title}", fontSize = 15.sp) }
             }
         }
 
@@ -314,7 +297,7 @@ private fun PanelCard(content: @Composable () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) { content() }
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) { content() }
     }
 }
 
