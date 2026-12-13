@@ -276,6 +276,7 @@ fun FaturaApp(store: Store, filesDir: File) {
             settingsSelected = screen == Screen.SETTINGS
         )
     }
+    }
 }
 
 private fun emptyInvoice(settings: Settings): Invoice = Invoice(
