@@ -2,6 +2,7 @@ package lb.kiral.fatura
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -47,7 +48,7 @@ class FlowTest {
     fun theCustomerPickerOpens() {
         rule.onAllNodesWithText("اختيار زبون").onFirst().performClick()
         rule.onNodeWithText("زبون جديد").assertExists()
-        rule.onNodeWithText("رجوع").performClick()
+        rule.onAllNodesWithContentDescription("رجوع").onFirst().performClick()
         rule.onAllNodesWithText("الأصناف").onFirst().assertExists()
     }
 }
