@@ -109,11 +109,11 @@ jobs:
             gradle :app:connectedDebugAndroidTest --console=plain --stacktrace
             STATUS=$?
             mkdir -p evidence
-            # Android 11 blocks adb from another app's external folder, so read the app's own
-            # internal evidence folder through run-as (debug builds allow it).
-            for f in $(adb shell run-as lb.kiral.fatura ls files/evidence 2>/dev/null | tr -d '\r'); do
-              adb exec-out run-as lb.kiral.fatura cat "files/evidence/$f" > "evidence/$f"
-            done
+            # The emulator image allows adb root, so read the app's internal evidence folder directly.
+            adb root || true
+            sleep 3
+            adb pull /data/data/lb.kiral.fatura/files/evidence/. evidence/ || true
+            if [ -f evidence/log.txt ]; then cat evidence/log.txt; fi
             ls -l evidence | head -60
             exit $STATUS
 

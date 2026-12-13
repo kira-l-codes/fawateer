@@ -58,9 +58,11 @@ class EvidenceTest {
         rule.waitForIdle()
     }
 
+    private val problems = mutableListOf<String>()
+
     private fun step(name: String, block: () -> Unit) {
-        runCatching { block() }
-        runCatching { capture(name) }
+        runCatching { block() }.onFailure { problems.add("$name: action ${it.message}") }
+        runCatching { capture(name) }.onFailure { problems.add("$name: capture ${it.message}") }
     }
 
     @Test
@@ -82,6 +84,12 @@ class EvidenceTest {
             tap("فاتورة جديدة")
             tap("الإعدادات")
         }
+
+        File(evidenceDir(), "log.txt").writeText(
+            problems.joinToString("\n").ifBlank { "all steps ran" } + "\nfiles: " +
+                evidenceDir().list()?.sorted()?.joinToString(", ")
+        )
+        assertTrue("no screen was captured: $problems", (evidenceDir().list()?.size ?: 0) > 1)
 
         // The PDFs, at both paper sizes, with the logo in place.
         val invoice = Sample.invoice()
