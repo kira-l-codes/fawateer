@@ -22,6 +22,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import lb.kiral.fatura.data.Settings
 import lb.kiral.fatura.data.Store
 import lb.kiral.fatura.pdf.PdfActions
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Rule
@@ -209,6 +210,125 @@ class EvidenceTest {
         assertTrue("the invoices list is on screen", onScreen("ابحث برقم الفاتورة أو اسم الزبون"))
         capture("6-saved-list-v024")
         assertTrue("the capture was written", File(evidenceDir(), "6-saved-list-v024.png").exists())
+    }
+
+    // ---------------------------------------------------------------- sweep
+
+    private fun toList() {
+        if (!onScreen("ابحث برقم الفاتورة أو اسم الزبون")) {
+            runCatching { tapDesc("رجوع") }
+            Thread.sleep(600)
+        }
+        assertTrue("the invoices list is on screen", onScreen("ابحث برقم الفاتورة أو اسم الزبون"))
+    }
+
+    private fun hasDesc(desc: String): Boolean =
+        runCatching { rule.onAllNodesWithContentDescription(desc).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
+
+    @Test
+    fun sweepNavigation() {
+        toList()
+        capture("sweep-nav-1-invoices")
+        tapDesc("زبائن")
+        assertTrue("customers opened from the bar", onScreen("اختيار زبون"))
+        capture("sweep-nav-2-customers")
+        tapDesc("الإعدادات")
+        assertTrue("settings opened from the bar", onScreen("حول التطبيق"))
+        capture("sweep-nav-3-settings")
+        tapDesc("الفواتير")
+        assertTrue("back on the list from the bar", onScreen("ابحث برقم الفاتورة أو اسم الزبون"))
+        capture("sweep-nav-4-back-to-invoices")
+    }
+
+    @Test
+    fun sweepCentreActionAndBarAbsence() {
+        toList()
+        tapDesc("فاتورة جديدة")
+        assertTrue("the centre action opened the builder", onScreen("رقم الفاتورة"))
+        assertFalse("no bottom bar in the builder", hasDesc("زبائن"))
+        capture("sweep-nav-5-centre-opens-builder")
+    }
+
+    @Test
+    fun sweepBackFromRoot() {
+        toList()
+        tapDesc("الإعدادات")
+        assertTrue("settings is up", onScreen("حول التطبيق"))
+        globalBack()
+        assertTrue("back returned to the invoices list", onScreen("ابحث برقم الفاتورة أو اسم الزبون"))
+        capture("sweep-nav-6-back-to-invoices")
+    }
+
+    @Test
+    fun sweepDataSurvivesRestart() {
+        val store = Store(context.filesDir)
+        val before = store.loadInvoices().size
+        val numbersBefore = store.loadSettings().nextNumbers
+        val invoice = Sample.invoice()
+        store.saveInvoice(invoice)
+        val numbers = numbersBefore.toMutableMap()
+        numbers[invoice.type] = invoice.number + 1
+        store.saveSettings(store.loadSettings().copy(nextNumbers = numbers))
+        val reloaded = Store(context.filesDir)
+        assertTrue("the saved invoice survives a fresh read of the files", reloaded.loadInvoices().size > before)
+        assertTrue(
+            "the counter moved on by one for that type",
+            (reloaded.loadSettings().nextNumbers[invoice.type] ?: 0) == (numbersBefore[invoice.type] ?: 0) + 1
+        )
+        toList()
+        capture("sweep-data-1-after-restart")
+    }
+
+    @Test
+    fun sweepFullInvoiceFlow() {
+        toList()
+        tapDesc("فاتورة جديدة")
+        Thread.sleep(400)
+        repeat(3) { tap("إضافة صنف") }
+        listOf("زيت زيتون بكر 1 لتر", "أرز بسمتي 5 كغ", "شاي سيلاني 400 غ").forEach {
+            rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput(it)
+            Thread.sleep(150)
+        }
+        capture("sweep-flow-1-builder-three-items")
+        runCatching { tap("اختيار زبون") }
+        Thread.sleep(500)
+        runCatching { rule.onAllNodesWithText("بقالة الأمل").onFirst().performClick() }
+        Thread.sleep(500)
+        runCatching { tap("بلا ملاحظة") }
+        Thread.sleep(400)
+        runCatching { rule.onAllNodesWithText("إغلاق").onFirst().performClick() }
+        Thread.sleep(300)
+        runCatching { rule.onAllNodesWithText("معاينة الفاتورة").onFirst().performScrollTo() }
+        Thread.sleep(300)
+        tap("معاينة الفاتورة")
+        assertTrue("the preview opened", onScreen("مشاركة PDF"))
+        capture("sweep-flow-2-preview-a4")
+        runCatching { tap("80mm") }
+        Thread.sleep(600)
+        capture("sweep-flow-3-preview-80mm")
+        runCatching { tap("حفظ") }
+        Thread.sleep(800)
+        runCatching { rule.onAllNodesWithText("حفظ").onFirst().performClick() }
+        Thread.sleep(800)
+        capture("sweep-flow-4-saved")
+    }
+
+    @Test
+    fun sweepMaximumFontSize() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand("settings put system font_scale 1.3")
+        Thread.sleep(1200)
+        toList()
+        capture("sweep-layout-1-list-max-font")
+        tapDesc("زبائن")
+        capture("sweep-layout-2-customers-max-font")
+        tapDesc("الإعدادات")
+        capture("sweep-layout-3-settings-max-font")
+        tapDesc("فاتورة جديدة")
+        capture("sweep-layout-4-builder-max-font")
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand("settings put system font_scale 1.0")
+        Thread.sleep(600)
     }
 
     /** Closes whatever window is on top, including another app's sheet. */

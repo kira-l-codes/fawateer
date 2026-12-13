@@ -3,6 +3,7 @@ package lb.kiral.fatura.ui
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -164,6 +165,11 @@ fun FaturaApp(store: Store, filesDir: File) {
                 }
             }
         )
+    }
+
+    // Back from a root destination returns to the invoices list; only the list lets back leave the app.
+    BackHandler(enabled = screen != Screen.INVOICES) {
+        screen = Screen.INVOICES
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
