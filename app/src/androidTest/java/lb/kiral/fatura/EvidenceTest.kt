@@ -191,6 +191,26 @@ class EvidenceTest {
         }
     }
 
+    /**
+     * The saved list on its own, for a build whose full evidence run is unreliable: one back step from
+     * the builder, and a system back if that tap does not land.
+     */
+    @Test
+    fun savedListFromThisBuild() {
+        rule.waitForIdle()
+        runCatching { tapDesc("رجوع") }
+        Thread.sleep(800)
+        rule.waitForIdle()
+        if (!onScreen("ابحث برقم الفاتورة أو اسم الزبون")) {
+            runCatching { Espresso.pressBack() }
+            Thread.sleep(800)
+            rule.waitForIdle()
+        }
+        assertTrue("the invoices list is on screen", onScreen("ابحث برقم الفاتورة أو اسم الزبون"))
+        capture("6-saved-list-v024")
+        assertTrue("the capture was written", File(evidenceDir(), "6-saved-list-v024.png").exists())
+    }
+
     /** Closes whatever window is on top, including another app's sheet. */
     private fun globalBack() {
         InstrumentationRegistry.getInstrumentation().uiAutomation
