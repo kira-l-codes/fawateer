@@ -380,13 +380,16 @@ fun InvoicesScreen(
                     contentAlignment = Alignment.Center
                 ) { Text("→", fontSize = 17.sp, color = Navy) }
                 Spacer(Modifier.width(10.dp))
+                // Natural width, so a narrow screen can never squeeze the title into a clip.
                 Text(
                     "الفواتير",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Navy,
-                    modifier = Modifier.weight(1f)
+                    maxLines = 1,
+                    softWrap = false
                 )
+                Spacer(Modifier.weight(1f))
                 Icon(
                     imageVector = Icons.Outlined.Settings,
                     contentDescription = "الإعدادات",

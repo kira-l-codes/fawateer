@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -53,6 +54,13 @@ class EvidenceTest {
     }
 
     /** Taps a label, scrolling to it first when it sits below the fold. */
+    private fun tapDesc(desc: String) {
+        val node = rule.onAllNodesWithContentDescription(desc).onFirst()
+        runCatching { node.performScrollTo() }
+        node.performClick()
+        rule.waitForIdle()
+    }
+
     private fun tap(label: String) {
         val node = rule.onAllNodesWithText(label).onFirst()
         runCatching { node.performScrollTo() }
@@ -99,8 +107,9 @@ class EvidenceTest {
             Thread.sleep(800)
         }
         step("7-settings") {
-            Thread.sleep(800)
-            tap("الإعدادات")
+            Thread.sleep(1200)
+            tapDesc("الإعدادات")
+            Thread.sleep(900)
         }
 
         File(evidenceDir(), "log.txt").writeText(

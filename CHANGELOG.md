@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- The invoices list title keeps its natural width, so it no longer clips on a 320dp screen.
+
 ## 0.2.2
 
 - The 80mm preview stacks each item on two lines, like the printed receipt, instead of squeezing four
