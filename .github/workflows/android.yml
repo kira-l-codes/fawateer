@@ -104,4 +104,16 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: gradle :app:connectedDebugAndroidTest --console=plain --stacktrace
+          script: |
+            gradle :app:connectedDebugAndroidTest --console=plain --stacktrace
+            mkdir -p evidence
+            adb pull /sdcard/Android/data/lb.kiral.fatura/files/. evidence/ || true
+            ls -R evidence | head -40
+
+      - name: Upload the screens and PDFs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence
+          path: evidence
+          if-no-files-found: warn
