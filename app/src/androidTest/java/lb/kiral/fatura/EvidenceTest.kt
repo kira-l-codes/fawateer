@@ -53,9 +53,9 @@ class EvidenceTest {
     fun captureEveryScreenAndBothPdfSizes() {
         capture("1-builder")
 
-        rule.onNodeWithText("ملاحظة مختارة").performClick()
+        rule.onAllNodesWithText("بلا ملاحظة").onFirst().performClick()
         capture("2-notes-picker")
-        rule.onNodeWithText("إغلاق").performClick()
+        rule.onAllNodesWithText("إغلاق").onFirst().performClick()
 
         rule.onNodeWithText("اختيار زبون").performClick()
         capture("3-customer-picker")
