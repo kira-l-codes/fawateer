@@ -186,7 +186,7 @@ object InvoicePdf {
             y += 12f
         }
         drawLogo(canvas, settings, left, y, 36f)
-        y += 8f
+        y += 42f
         canvas.drawLine(left, y, right, y, paint(0.8f, LINE))
         y += 14f
 
