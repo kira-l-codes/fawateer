@@ -112,6 +112,11 @@ class EvidenceTest {
             Thread.sleep(900)
         }
 
+        step("7b-settings-notes") {
+            rule.onAllNodesWithText("الملاحظات").onFirst().performScrollTo()
+            Thread.sleep(700)
+        }
+
         File(evidenceDir(), "log.txt").writeText(
             problems.joinToString("\n").ifBlank { "all steps ran" } + "\nfiles: " +
                 evidenceDir().list()?.sorted()?.joinToString(", ")
