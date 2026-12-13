@@ -81,10 +81,25 @@ class EvidenceTest {
         runCatching { block() }.onFailure { problems.add("$name: action ${it.message}") }
         rule.waitForIdle()
         if (marker.isNotEmpty() && !onScreen(marker)) {
-            problems.add("$name: skipped, expected '$marker' on screen")
-            return
+            // The app may have been closed by the previous step; bring it back and try once more
+            // before giving up on this capture.
+            relaunch()
+            runCatching { block() }.onFailure { problems.add("$name: retry ${it.message}") }
+            rule.waitForIdle()
+            if (!onScreen(marker)) {
+                problems.add("$name: skipped, expected '$marker' on screen")
+                return
+            }
         }
         runCatching { capture(name) }.onFailure { problems.add("$name: capture ${it.message}") }
+    }
+
+    /** Brings the app's own window back to the front after another app or a closed activity. */
+    private fun relaunch() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        Thread.sleep(2000)
+        rule.waitForIdle()
     }
 
     private fun onScreen(text: String): Boolean =
@@ -119,7 +134,10 @@ class EvidenceTest {
             tap("اختيار زبون")
             Thread.sleep(600)
         }
-        globalBack()
+        // Back to the builder through the screen's own back control, not the system back, which can
+        // close the activity and leave every later step looking at nothing.
+        runCatching { tapDesc("رجوع") }
+        Thread.sleep(600)
         rule.waitForIdle()
 
         step("4-preview-a4", "مشاركة PDF") {
