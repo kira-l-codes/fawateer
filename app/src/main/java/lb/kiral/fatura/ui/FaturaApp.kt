@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -49,7 +51,11 @@ import lb.kiral.fatura.data.Settings
 import lb.kiral.fatura.data.Store
 import lb.kiral.fatura.formatDate
 import lb.kiral.fatura.formatMoney
+import lb.kiral.fatura.BuildConfig
 import lb.kiral.fatura.pdf.PdfActions
+import lb.kiral.fatura.update.UpdateCheck
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 private enum class Screen { BUILDER, PREVIEW, CUSTOMERS, INVOICES, SETTINGS }
@@ -66,6 +72,15 @@ fun FaturaApp(store: Store, filesDir: File) {
     var paper by remember { mutableStateOf(settings.paper) }
     var previewing by remember { mutableStateOf<Invoice?>(null) }
     var draft by remember { mutableStateOf(emptyInvoice(settings)) }
+    var update by remember { mutableStateOf<UpdateCheck.Release?>(null) }
+    val uriHandler = LocalUriHandler.current
+
+    LaunchedEffect(Unit) {
+        val release = withContext(Dispatchers.IO) { UpdateCheck.latest() }
+        if (release != null && UpdateCheck.isNewer(release.tag, BuildConfig.VERSION_NAME)) {
+            update = release
+        }
+    }
 
     val logoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
@@ -83,6 +98,23 @@ fun FaturaApp(store: Store, filesDir: File) {
     fun persistSettings(updated: Settings) {
         settings = updated
         store.saveSettings(updated)
+    }
+
+    update?.let { release ->
+        AlertDialog(
+            onDismissRequest = { update = null },
+            title = { Text("في نسخة جديدة ${release.tag}") },
+            text = { Text("التحديث بينزّل من صفحة الإصدارات، وما بيمسح بياناتك.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    uriHandler.openUri(release.apkUrl)
+                    update = null
+                }) { Text("تحميل التحديث") }
+            },
+            dismissButton = {
+                TextButton(onClick = { update = null }) { Text("لاحقاً") }
+            }
+        )
     }
 
     when (screen) {
