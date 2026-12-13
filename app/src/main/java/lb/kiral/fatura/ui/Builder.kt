@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -34,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -234,16 +236,31 @@ fun BuilderScreen(
                     Text(formatMoneyUi(draft.subtotal, draft.money), color = Navy, fontSize = 13.sp)
                     Spacer(Modifier.width(12.dp))
                     Text("خصم", color = Muted, fontSize = 12.sp)
-                    OutlinedTextField(
-                        value = if (draft.discount == 0.0) "" else draft.discount.toString(),
-                        onValueChange = { text ->
-                            onDraftChange(draft.copy(discount = text.toDoubleOrNull() ?: 0.0))
-                        },
-                        singleLine = true,
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
-                        placeholder = { Text("0", fontSize = 12.sp) },
-                        modifier = Modifier.width(72.dp).height(40.dp)
-                    )
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(66.dp)
+                            .height(34.dp)
+                            .border(1.dp, Line, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        BasicTextField(
+                            value = if (draft.discount == 0.0) "" else draft.discount.toString(),
+                            onValueChange = { text ->
+                                onDraftChange(draft.copy(discount = text.toDoubleOrNull() ?: 0.0))
+                            },
+                            singleLine = true,
+                            textStyle = TextStyle(fontSize = 13.sp, color = Navy, textAlign = TextAlign.Center),
+                            decorationBox = { inner ->
+                                if (draft.discount == 0.0) {
+                                    Text("0", fontSize = 13.sp, color = Muted)
+                                } else {
+                                    inner()
+                                }
+                            }
+                        )
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text("الإجمالي", color = Navy, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
