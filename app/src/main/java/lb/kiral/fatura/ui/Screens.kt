@@ -317,7 +317,8 @@ fun InvoicesScreen(
     invoices: List<Invoice>,
     onOpen: (Invoice) -> Unit,
     onNew: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onSettings: () -> Unit = {}
 ) {
     var query by remember { mutableStateOf("") }
     val grouped = invoices
@@ -330,7 +331,19 @@ fun InvoicesScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(Paper)) {
         Column(modifier = Modifier.fillMaxSize()) {
-            TopBarPublic("الفواتير", onBack = onBack)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("الفواتير", fontSize = 21.sp, fontWeight = FontWeight.SemiBold, color = Navy, modifier = Modifier.weight(1f))
+                Text(
+                    "الإعدادات",
+                    color = Navy,
+                    fontSize = 13.sp,
+                    modifier = Modifier.clickable { onSettings() }.padding(6.dp)
+                )
+                Text("رجوع", color = Orange, fontSize = 15.sp, modifier = Modifier.clickable { onBack() }.padding(6.dp))
+            }
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 OutlinedTextField(
                     value = query,

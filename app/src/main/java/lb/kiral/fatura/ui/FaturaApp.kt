@@ -166,7 +166,8 @@ fun FaturaApp(store: Store, filesDir: File) {
                 draft = emptyInvoice(settings)
                 screen = Screen.BUILDER
             },
-            onBack = { screen = Screen.BUILDER }
+            onBack = { screen = Screen.BUILDER },
+            onSettings = { screen = Screen.SETTINGS }
         )
 
         Screen.SETTINGS -> SettingsScreen(
