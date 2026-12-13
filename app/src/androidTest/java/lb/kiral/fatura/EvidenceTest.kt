@@ -71,6 +71,12 @@ class EvidenceTest {
         rule.waitForIdle()
     }
 
+    /** Runs a shell command on the device and returns what it printed. */
+    private fun readShell(ui: android.app.UiAutomation, command: String): String = runCatching {
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(command))
+            .use { it.readBytes().toString(Charsets.UTF_8) }
+    }.getOrDefault("")
+
     private val problems = mutableListOf<String>()
 
     /**
@@ -358,15 +364,52 @@ class EvidenceTest {
         val needsPermission = onScreen("تثبيت") || onScreen("تثبيت التطبيقات من هذا المصدر")
         assertTrue("the download finished and the card asks for the install permission", needsPermission)
 
-        // With the permission granted, the same button must open the system installer.
-        InstrumentationRegistry.getInstrumentation().uiAutomation
-            .executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES allow")
-        Thread.sleep(1200)
-        tap("تثبيت")
-        Thread.sleep(4000)
-        capture("sweep-update-3-installer")
-        InstrumentationRegistry.getInstrumentation().uiAutomation
-            .executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES deny")
+        // The downloaded file has to be a real APK of this app, and the install intent has to land
+        // on the system installer. Both are checked here without tapping through Compose, so a slow
+        // or stopped activity cannot hide the result.
+        val apk = File(context.cacheDir, "updates/fawateer-update.apk")
+        assertTrue("the downloaded update is on disk", apk.exists() && apk.length() > 100_000)
+        val archive = context.packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
+        assertTrue("the download is a real APK of this app", archive?.packageName == "lb.kiral.fatura")
+        val installIntent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(
+                androidx.core.content.FileProvider.getUriForFile(context, "lb.kiral.fatura.fileprovider", apk),
+                "application/vnd.android.package-archive"
+            )
+        val resolver = context.packageManager.resolveActivity(installIntent, 0)
+        FileOutputStream(File(evidenceDir(), "update-facts.txt")).use { out ->
+            out.write(
+                ("apk=${apk.absolutePath}\nsize=${apk.length()}\n" +
+                    "package=${archive?.packageName}\nversionName=${archive?.versionName}\n" +
+                    "installer=${resolver?.activityInfo?.packageName}/${resolver?.activityInfo?.name}\n").toByteArray()
+            )
+        }
+        assertTrue("the install intent lands on the system installer",
+            resolver?.activityInfo?.packageName?.contains("packageinstaller") == true)
+
+        // With the permission granted, the same call the card makes must open the installer.
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        runCatching { ui.executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES allow").close() }
+        Thread.sleep(1500)
+        runCatching { lb.kiral.fatura.update.Updater.install(context, apk) }
+        Thread.sleep(3000)
+        runCatching {
+            val focus = readShell(ui, "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'")
+            FileOutputStream(File(evidenceDir(), "update-focus.txt")).use { it.write(focus.toByteArray()) }
+        }
+        runCatching {
+            val shot = ui.takeScreenshot()
+            if (shot != null) {
+                FileOutputStream(File(evidenceDir(), "sweep-update-3-installer.png")).use {
+                    shot.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+            }
+        }
+        runCatching {
+            val crash = readShell(ui, "logcat -d -b crash -t 120")
+            FileOutputStream(File(evidenceDir(), "update-crashlog.txt")).use { it.write(crash.toByteArray()) }
+        }
+        runCatching { ui.executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES deny").close() }
         globalBack()
         lb.kiral.fatura.update.UpdateCheck.localVersionOverride = null
     }
