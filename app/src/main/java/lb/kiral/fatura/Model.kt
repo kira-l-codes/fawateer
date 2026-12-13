@@ -27,6 +27,7 @@ data class LineItem(
 data class Customer(val name: String = "", val phone: String = "")
 
 data class Invoice(
+    val id: String = "",
     val type: DocType = DocType.INVOICE,
     val number: Int = 1,
     val money: Money = Money.USD,
