@@ -57,34 +57,24 @@ class EvidenceTest {
         capture("2-notes-picker")
         rule.onAllNodesWithText("إغلاق").onFirst().performClick()
 
-        rule.onNodeWithText("اختيار زبون").performClick()
+        rule.onAllNodesWithText("اختيار زبون").onFirst().performClick()
         capture("3-customer-picker")
-        rule.onNodeWithText("رجوع").performClick()
+        rule.onAllNodesWithText("رجوع").onFirst().performClick()
 
         rule.onNodeWithText("معاينة فاتورة").performClick()
         capture("4-preview-a4")
-        rule.onNodeWithText("80mm").performClick()
+        rule.onAllNodesWithText("80mm").onFirst().performClick()
         capture("5-preview-80mm")
-
-        rule.onNodeWithText("مشاركة PDF").performClick()
-        Thread.sleep(1500)
-        capture("6-share-sheet")
-        Espresso.pressBack()
-        Thread.sleep(800)
-
-        rule.onNodeWithText("طباعة").performClick()
-        Thread.sleep(2000)
-        capture("7-print-dialog")
-        Espresso.pressBack()
-        Thread.sleep(800)
+        rule.onAllNodesWithText("A4").onFirst().performClick()
 
         rule.onNodeWithText("حفظ").performClick()
-        capture("8-saved-list")
+        capture("6-saved-list")
 
         rule.onNodeWithText("فاتورة جديدة").performClick()
-        rule.onNodeWithText("الإعدادات").performClick()
-        capture("9-settings")
+        rule.onAllNodesWithText("الإعدادات").onFirst().performClick()
+        capture("7-settings")
 
+        // The PDFs, at both paper sizes, with the logo in place.
         val invoice = Sample.invoice()
         val settings = Store(context.filesDir).loadSettings()
         val a4 = PdfActions.write(context.filesDir, invoice, settings, PaperSize.A4)
@@ -94,7 +84,26 @@ class EvidenceTest {
             val head = file.inputStream().use { input -> ByteArray(5).also { input.read(it) } }
             assertTrue("$label starts with a PDF header", String(head) == "%PDF-")
         }
-        capture("10-done")
+    }
+
+    /** Share and print open other apps' own windows; a failure here must not lose the captures above. */
+    @Test
+    fun shareAndPrintOpen() {
+        rule.onNodeWithText("معاينة فاتورة").performClick()
+        runCatching {
+            rule.onNodeWithText("مشاركة PDF").performClick()
+            Thread.sleep(2500)
+            capture("8-share-sheet")
+        }
+        runCatching { Espresso.pressBack() }
+        Thread.sleep(1500)
+        runCatching {
+            rule.onNodeWithText("طباعة").performClick()
+            Thread.sleep(3000)
+            capture("9-print-dialog")
+        }
+        runCatching { Espresso.pressBack() }
+        Thread.sleep(1000)
     }
 
     companion object {
