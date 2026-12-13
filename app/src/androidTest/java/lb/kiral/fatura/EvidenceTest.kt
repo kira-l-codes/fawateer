@@ -40,7 +40,7 @@ class EvidenceTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     private fun evidenceDir(): File =
-        File(context.getExternalFilesDir(null), "evidence").apply { mkdirs() }
+        File(context.filesDir, "evidence").apply { mkdirs() }
 
     private fun capture(name: String) {
         rule.waitForIdle()
