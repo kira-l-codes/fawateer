@@ -22,7 +22,7 @@ object PdfActions {
 
     fun write(filesDir: File, invoice: Invoice, settings: Settings, paper: PaperSize): File {
         val dir = File(filesDir, "invoices").apply { mkdirs() }
-        val name = "${invoice.type.name.lowercase()}-${invoice.number.toString().padStart(4, '0')}"
+        val name = "${invoice.type.name.lowercase()}-${invoice.number.toString().padStart(4, '0')}-${paper.name.lowercase()}"
         val file = File(dir, "$name.pdf")
         InvoicePdf.write(invoice, settings, file, paper)
         return file

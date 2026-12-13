@@ -1,6 +1,9 @@
 package lb.kiral.fatura.ui
 
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,8 +32,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import lb.kiral.fatura.Customer
@@ -66,25 +72,52 @@ fun PreviewScreen(
                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
             ) {
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(if (paper == PaperSize.A4) 1f else 0.78f),
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Column(modifier = Modifier.padding(if (paper == PaperSize.A4) 18.dp else 10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                settings.businessName.ifBlank { invoice.type.title },
-                                fontSize = if (paper == PaperSize.A4) 17.sp else 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Navy,
-                                modifier = Modifier.weight(1f),
-                                textAlign = TextAlign.Right
-                            )
-                            Text("شعار", color = Muted, fontSize = 10.sp)
-                        }
-                        if (settings.phone.isNotBlank()) {
-                            Text(settings.phone, color = Muted, fontSize = 10.sp, textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth())
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    settings.businessName.ifBlank { invoice.type.title },
+                                    fontSize = if (paper == PaperSize.A4) 17.sp else 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Navy,
+                                    textAlign = TextAlign.Right,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                if (settings.phone.isNotBlank()) {
+                                    Text(
+                                        settings.phone,
+                                        color = Muted,
+                                        fontSize = 10.sp,
+                                        textAlign = TextAlign.Right,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            val logo = remember(settings.logoPath) {
+                                if (settings.logoPath.isBlank()) null
+                                else runCatching { BitmapFactory.decodeFile(settings.logoPath) }.getOrNull()
+                            }
+                            if (logo != null) {
+                                Image(
+                                    painter = BitmapPainter(logo.asImageBitmap()),
+                                    contentDescription = "الشعار",
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.width(if (paper == PaperSize.A4) 46.dp else 30.dp)
+                                        .height(if (paper == PaperSize.A4) 46.dp else 30.dp)
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier.width(if (paper == PaperSize.A4) 46.dp else 30.dp)
+                                        .height(if (paper == PaperSize.A4) 46.dp else 30.dp)
+                                        .border(1.dp, Line, RoundedCornerShape(6.dp))
+                                )
+                            }
                         }
                         Spacer(Modifier.height(10.dp))
                         Row(modifier = Modifier.fillMaxWidth()) {
@@ -129,17 +162,17 @@ fun PreviewScreen(
                         Spacer(Modifier.height(10.dp))
                         Row(modifier = Modifier.fillMaxWidth()) {
                             Text("المجموع", fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
-                            Text(formatMoney(invoice.subtotal, invoice.money), fontSize = 11.sp, color = Navy)
+                            Text(formatMoney(invoice.subtotal, invoice.money), fontSize = 11.sp, color = Navy, textAlign = TextAlign.Left, modifier = Modifier.width(86.dp))
                         }
                         if (invoice.discount > 0.0) {
                             Row(modifier = Modifier.fillMaxWidth()) {
                                 Text("خصم", fontSize = 11.sp, color = Muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
-                                Text("- " + formatMoney(invoice.discount, invoice.money), fontSize = 11.sp, color = Muted)
+                                Text("- " + formatMoney(invoice.discount, invoice.money), fontSize = 11.sp, color = Muted, textAlign = TextAlign.Left, modifier = Modifier.width(86.dp))
                             }
                         }
                         Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                             Text("الإجمالي", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Navy, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
-                            Text(formatMoney(invoice.total, invoice.money), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Orange)
+                            Text(formatMoney(invoice.total, invoice.money), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Orange, textAlign = TextAlign.Left, modifier = Modifier.width(86.dp))
                         }
                         if (invoice.note.isNotBlank()) {
                             Spacer(Modifier.height(12.dp))

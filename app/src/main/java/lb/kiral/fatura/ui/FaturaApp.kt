@@ -315,7 +315,7 @@ private fun BuilderScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("رقم ال${draft.type.title}", color = Muted, modifier = Modifier.weight(1f))
                         OutlinedTextField(
-                            value = draft.number.toString(),
+                            value = draft.number.toString().padStart(4, '0'),
                             onValueChange = { text ->
                                 val digits = text.filter { it.isDigit() }.take(6)
                                 onDraftChange(draft.copy(number = digits.toIntOrNull() ?: 1))

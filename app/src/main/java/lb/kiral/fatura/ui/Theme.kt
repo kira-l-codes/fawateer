@@ -3,6 +3,9 @@ package lb.kiral.fatura.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
 
 val Paper = Color(0xFFF7F4EF)
@@ -25,5 +28,8 @@ private val FaturaColors = lightColorScheme(
 
 @Composable
 fun FaturaTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = FaturaColors, content = content)
+    // The app is Arabic only, so it reads right to left on any phone, whatever the phone's own language is.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        MaterialTheme(colorScheme = FaturaColors, content = content)
+    }
 }

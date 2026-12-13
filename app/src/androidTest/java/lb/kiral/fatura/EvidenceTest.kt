@@ -10,6 +10,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -44,7 +46,9 @@ class EvidenceTest {
 
     private fun capture(name: String) {
         rule.waitForIdle()
-        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+        val roots = rule.onAllNodes(isRoot())
+        val target = if (roots.fetchSemanticsNodes().size > 1) roots.onLast() else rule.onRoot()
+        val bitmap = target.captureToImage().asAndroidBitmap()
         FileOutputStream(File(evidenceDir(), "$name.png")).use { output ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
         }
