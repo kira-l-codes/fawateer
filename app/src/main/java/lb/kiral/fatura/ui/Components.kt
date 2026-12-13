@@ -339,6 +339,13 @@ fun FaturaBottomBar(
 ) {
     Box(modifier = Modifier.fillMaxWidth().background(Surface)) {
         Hairline()
+        Row(modifier = Modifier.fillMaxWidth().padding(top = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+            NavItem(Icons.Outlined.ReceiptLong, "الفواتير", invoicesSelected, onInvoices, Modifier.weight(1f))
+            NavItem(Icons.Outlined.Group, "زبائن", customersSelected, onCustomers, Modifier.weight(1f))
+            Spacer(Modifier.weight(1f))
+            NavItem(Icons.Outlined.Settings, "الإعدادات", settingsSelected, onSettings, Modifier.weight(1f))
+        }
+        // Drawn last, so the raised action sits above the bar's row and takes a tap in its lower half too.
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -349,12 +356,6 @@ fun FaturaBottomBar(
             contentAlignment = Alignment.Center
         ) {
             Icon(Icons.Outlined.Add, contentDescription = "فاتورة جديدة", tint = Surface, modifier = Modifier.size(26.dp))
-        }
-        Row(modifier = Modifier.fillMaxWidth().padding(top = 1.dp), verticalAlignment = Alignment.CenterVertically) {
-            NavItem(Icons.Outlined.ReceiptLong, "الفواتير", invoicesSelected, onInvoices, Modifier.weight(1f))
-            NavItem(Icons.Outlined.Group, "زبائن", customersSelected, onCustomers, Modifier.weight(1f))
-            Spacer(Modifier.weight(1f))
-            NavItem(Icons.Outlined.Settings, "الإعدادات", settingsSelected, onSettings, Modifier.weight(1f))
         }
     }
 }

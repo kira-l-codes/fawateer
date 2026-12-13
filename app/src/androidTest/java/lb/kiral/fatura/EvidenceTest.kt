@@ -261,20 +261,27 @@ class EvidenceTest {
 
     @Test
     fun sweepDataSurvivesRestart() {
-        val store = Store(context.filesDir)
-        val before = store.loadInvoices().size
-        val numbersBefore = store.loadSettings().nextNumbers
-        val invoice = Sample.invoice()
-        store.saveInvoice(invoice)
-        val numbers = numbersBefore.toMutableMap()
-        numbers[invoice.type] = invoice.number + 1
-        store.saveSettings(store.loadSettings().copy(nextNumbers = numbers))
-        val reloaded = Store(context.filesDir)
-        assertTrue("the saved invoice survives a fresh read of the files", reloaded.loadInvoices().size > before)
-        assertTrue(
-            "the counter moved on by one for that type",
-            (reloaded.loadSettings().nextNumbers[invoice.type] ?: 0) == (numbersBefore[invoice.type] ?: 0) + 1
-        )
+        // Saved through the app itself, then read back from the files, which is what a restart does.
+        val before = Store(context.filesDir).loadInvoices().size
+        val type = DocType.INVOICE
+        val numberBefore = Store(context.filesDir).loadSettings().nextNumbers[type] ?: 1
+
+        toList()
+        tapDesc("فاتورة جديدة")
+        Thread.sleep(400)
+        tap("إضافة صنف")
+        rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput("صنف للتجربة")
+        runCatching { rule.onAllNodesWithText("معاينة الفاتورة").onFirst().performScrollTo() }
+        Thread.sleep(300)
+        tap("معاينة الفاتورة")
+        Thread.sleep(700)
+        runCatching { tap("حفظ") }
+        Thread.sleep(1000)
+
+        val after = Store(context.filesDir).loadInvoices().size
+        val numberAfter = Store(context.filesDir).loadSettings().nextNumbers[type] ?: 1
+        assertTrue("the invoice was written to the files", after > before)
+        assertTrue("the counter moved on by one", numberAfter == numberBefore + 1)
         toList()
         capture("sweep-data-1-after-restart")
     }
