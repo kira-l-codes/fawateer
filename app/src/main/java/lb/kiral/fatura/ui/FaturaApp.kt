@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,8 +29,10 @@ import lb.kiral.fatura.data.Settings
 import lb.kiral.fatura.data.Store
 import lb.kiral.fatura.pdf.PdfActions
 import lb.kiral.fatura.update.UpdateCheck
+import lb.kiral.fatura.update.Updater
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private enum class Screen { BUILDER, PREVIEW, CUSTOMERS, INVOICES, SETTINGS }
@@ -49,9 +52,19 @@ fun FaturaApp(store: Store, filesDir: File) {
     var draft by remember { mutableStateOf(emptyInvoice(settings)) }
     var update by remember { mutableStateOf<UpdateCheck.Release?>(null) }
 
+    var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf(0f) }
+    var updateError by remember { mutableStateOf<String?>(null) }
+    var needsInstallPermission by remember { mutableStateOf(false) }
+    var downloadedApk by remember { mutableStateOf<File?>(null) }
+    val scope = rememberCoroutineScope()
+
     LaunchedEffect(Unit) {
         val release = withContext(Dispatchers.IO) { UpdateCheck.latest() }
-        if (release != null && UpdateCheck.isNewer(release.tag, BuildConfig.VERSION_NAME)) {
+        if (release != null &&
+            UpdateCheck.isNewer(release.tag, BuildConfig.VERSION_NAME) &&
+            release.tag != settings.skippedVersion
+        ) {
             update = release
         }
     }
@@ -76,17 +89,79 @@ fun FaturaApp(store: Store, filesDir: File) {
 
     update?.let { release ->
         AlertDialog(
-            onDismissRequest = { update = null },
-            title = { Text("في نسخة جديدة ${release.tag}") },
-            text = { Text("التحديث بينزّل من صفحة الإصدارات، وما بيمسح بياناتك.") },
+            onDismissRequest = { if (!downloading) update = null },
+            containerColor = Surface,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(Dimens.cardRadius),
+            title = { Text("في نسخة جديدة ${release.tag}", style = FaturaType.headlineMd) },
+            text = {
+                Text(
+                    when {
+                        downloading -> "بنزّل التحديث… ${(progress * 100).toInt()}%"
+                        needsInstallPermission ->
+                            "نزّل التحديث، بس النظام ما بيعطي هالتطبيق إذن التثبيت. افتح الإعدادات وفعّل «تثبيت التطبيقات من هذا المصدر» وبعدها رجاع واضغط تثبيت."
+                        updateError != null -> updateError!!
+                        else -> "التحديث بينزّل هون وبيفتح شاشة التثبيت تبع النظام. بياناتك وفواتيرك ما بتنمسح."
+                    },
+                    style = FaturaType.bodyMd,
+                    color = Muted
+                )
+            },
             confirmButton = {
-                TextButton(onClick = {
-                    uriHandler.openUri(release.apkUrl)
-                    update = null
-                }) { Text("تحميل التحديث") }
+                TextButton(
+                    onClick = {
+                        val apk = downloadedApk
+                        when {
+                            needsInstallPermission && apk != null -> {
+                                if (Updater.canInstall(context)) {
+                                    runCatching { Updater.install(context, apk) }
+                                        .onFailure { updateError = "ما قدرنا نفتح شاشة التثبيت." }
+                                } else {
+                                    Updater.openInstallPermission(context)
+                                }
+                            }
+                            downloading -> Unit
+                            else -> {
+                                downloading = true
+                                updateError = null
+                                scope.launch {
+                                    val result = withContext(Dispatchers.IO) {
+                                        runCatching { Updater.download(context, release.apkUrl) { value -> progress = value } }
+                                    }
+                                    downloading = false
+                                    result.onSuccess { file ->
+                                        downloadedApk = file
+                                        if (Updater.canInstall(context)) {
+                                            runCatching { Updater.install(context, file) }
+                                                .onFailure { updateError = "ما قدرنا نفتح شاشة التثبيت." }
+                                        } else {
+                                            needsInstallPermission = true
+                                        }
+                                    }.onFailure { error ->
+                                        updateError = "التحديث ما نزل: ${error.message ?: "خطأ غير معروف"}"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ) {
+                    Text(
+                        when {
+                            downloading -> "عم ينزل…"
+                            needsInstallPermission -> "تثبيت"
+                            else -> "تحديث"
+                        },
+                        style = FaturaType.labelLg,
+                        color = Orange
+                    )
+                }
             },
             dismissButton = {
-                TextButton(onClick = { update = null }) { Text("لاحقاً") }
+                if (!downloading) {
+                    TextButton(onClick = {
+                        persistSettings(settings.copy(skippedVersion = release.tag))
+                        update = null
+                    }) { Text("تخطي هذه النسخة", style = FaturaType.labelLg, color = Muted) }
+                }
             }
         )
     }

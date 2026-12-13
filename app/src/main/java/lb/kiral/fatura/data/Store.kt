@@ -168,7 +168,8 @@ class Store(private val dir: File) {
                 logoPath = json.optString("logoPath", ""),
                 defaultMoney = runCatching { Money.valueOf(json.optString("defaultMoney")) }.getOrDefault(Money.USD),
                 paper = runCatching { PaperSize.valueOf(json.optString("paper")) }.getOrDefault(PaperSize.A4),
-                nextNumbers = numbers
+                nextNumbers = numbers,
+                skippedVersion = json.optString("skippedVersion", "")
             )
         }.getOrDefault(Settings())
     }
@@ -183,6 +184,7 @@ class Store(private val dir: File) {
             .put("defaultMoney", settings.defaultMoney.name)
             .put("paper", settings.paper.name)
             .put("nextNumbers", numbers)
+            .put("skippedVersion", settings.skippedVersion)
         writeText(settingsFile, json.toString())
     }
 
@@ -214,5 +216,7 @@ data class Settings(
     val logoPath: String = "",
     val defaultMoney: Money = Money.USD,
     val paper: PaperSize = PaperSize.A4,
-    val nextNumbers: Map<DocType, Int> = DocType.entries.associateWith { 1 }
+    val nextNumbers: Map<DocType, Int> = DocType.entries.associateWith { 1 },
+    /** A version the user skipped, so the update card does not ask again for it. */
+    val skippedVersion: String = ""
 )
