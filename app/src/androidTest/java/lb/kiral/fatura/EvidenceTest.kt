@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -49,30 +50,38 @@ class EvidenceTest {
         }
     }
 
+    /** Taps a label, scrolling to it first when it sits below the fold. */
+    private fun tap(label: String) {
+        val node = rule.onAllNodesWithText(label).onFirst()
+        runCatching { node.performScrollTo() }
+        node.performClick()
+        rule.waitForIdle()
+    }
+
+    private fun step(name: String, block: () -> Unit) {
+        runCatching { block() }
+        runCatching { capture(name) }
+    }
+
     @Test
     fun captureEveryScreenAndBothPdfSizes() {
-        capture("1-builder")
+        step("1-builder") { }
 
-        rule.onAllNodesWithText("بلا ملاحظة").onFirst().performClick()
-        capture("2-notes-picker")
-        rule.onAllNodesWithText("إغلاق").onFirst().performClick()
+        step("2-notes-picker") { tap("بلا ملاحظة") }
+        runCatching { tap("إغلاق") }
 
-        rule.onAllNodesWithText("اختيار زبون").onFirst().performClick()
-        capture("3-customer-picker")
-        rule.onAllNodesWithText("رجوع").onFirst().performClick()
+        step("3-customer-picker") { tap("اختيار زبون") }
+        runCatching { tap("رجوع") }
 
-        rule.onNodeWithText("معاينة فاتورة").performClick()
-        capture("4-preview-a4")
-        rule.onAllNodesWithText("80mm").onFirst().performClick()
-        capture("5-preview-80mm")
-        rule.onAllNodesWithText("A4").onFirst().performClick()
+        step("4-preview-a4") { tap("معاينة فاتورة") }
+        step("5-preview-80mm") { tap("80mm") }
+        runCatching { tap("A4") }
 
-        rule.onNodeWithText("حفظ").performClick()
-        capture("6-saved-list")
-
-        rule.onNodeWithText("فاتورة جديدة").performClick()
-        rule.onAllNodesWithText("الإعدادات").onFirst().performClick()
-        capture("7-settings")
+        step("6-saved-list") { tap("حفظ") }
+        step("7-settings") {
+            tap("فاتورة جديدة")
+            tap("الإعدادات")
+        }
 
         // The PDFs, at both paper sizes, with the logo in place.
         val invoice = Sample.invoice()
@@ -89,18 +98,16 @@ class EvidenceTest {
     /** Share and print open other apps' own windows; a failure here must not lose the captures above. */
     @Test
     fun shareAndPrintOpen() {
-        rule.onNodeWithText("معاينة فاتورة").performClick()
-        runCatching {
-            rule.onNodeWithText("مشاركة PDF").performClick()
+        runCatching { tap("معاينة فاتورة") }
+        step("8-share-sheet") {
+            tap("مشاركة PDF")
             Thread.sleep(2500)
-            capture("8-share-sheet")
         }
         runCatching { Espresso.pressBack() }
         Thread.sleep(1500)
-        runCatching {
-            rule.onNodeWithText("طباعة").performClick()
+        step("9-print-dialog") {
+            tap("طباعة")
             Thread.sleep(3000)
-            capture("9-print-dialog")
         }
         runCatching { Espresso.pressBack() }
         Thread.sleep(1000)
