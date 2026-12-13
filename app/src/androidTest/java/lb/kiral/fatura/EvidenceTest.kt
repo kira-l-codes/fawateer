@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -68,6 +69,17 @@ class EvidenceTest {
     @Test
     fun captureEveryScreenAndBothPdfSizes() {
         step("1-builder") { }
+
+        step("1b-builder-two-items") {
+            tap("إضافة صنف")
+            tap("إضافة صنف")
+            rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput("زيت زيتون بكر 1 لتر")
+            rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput("أرز بسمتي 5 كغ")
+        }
+        step("1c-builder-end") {
+            runCatching { rule.onNodeWithText("إضافة صنف").performScrollTo() }
+            Thread.sleep(500)
+        }
 
         step("2-notes-picker") { tap("بلا ملاحظة") }
         runCatching { tap("إغلاق") }
