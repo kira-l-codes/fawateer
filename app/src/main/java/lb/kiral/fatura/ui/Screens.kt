@@ -314,7 +314,7 @@ fun CustomersScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             FaturaTopBar(
                 title = "اختيار زبون",
-                onBack = onBack,
+                onBack = null,
                 trailing = {
                     Row(
                         modifier = Modifier
@@ -437,16 +437,7 @@ fun InvoicesScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(Paper)) {
         Column(modifier = Modifier.fillMaxSize()) {
-            FaturaTopBar(
-                title = "الفواتير",
-                trailing = {
-                    CircleIconButton(
-                        onClick = onSettings,
-                        icon = Icons.Outlined.Settings,
-                        description = "الإعدادات"
-                    )
-                }
-            )
+            FaturaTopBar(title = "الفواتير")
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Dimens.gutter)) {
                 Spacer(Modifier.height(16.dp))
                 SearchField(value = query, onValueChange = { query = it }, placeholder = "ابحث برقم الفاتورة أو اسم الزبون")
@@ -479,21 +470,6 @@ fun InvoicesScreen(
             }
         }
 
-        // The new-invoice action sits where the design puts it, clear of the list.
-        Box(modifier = Modifier.fillMaxSize().padding(Dimens.gutter), contentAlignment = Alignment.BottomEnd) {
-            Row(
-                modifier = Modifier
-                    .height(56.dp)
-                    .background(Orange, RoundedCornerShape(Dimens.fieldRadius))
-                    .clickable { onNew() }
-                    .padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("فاتورة جديدة", style = FaturaType.labelLg, color = Surface)
-                Spacer(Modifier.width(8.dp))
-                Icon(Icons.Outlined.Add, contentDescription = null, tint = Surface, modifier = Modifier.size(22.dp))
-            }
-        }
     }
 }
 
@@ -571,7 +547,7 @@ fun SettingsScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(Paper)) {
         Column(modifier = Modifier.fillMaxSize()) {
-            FaturaTopBar(title = "الإعدادات", onBack = onBack)
+            FaturaTopBar(title = "الإعدادات")
             Column(
                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Dimens.gutter)
             ) {

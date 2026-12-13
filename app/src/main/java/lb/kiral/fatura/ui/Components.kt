@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,7 +20,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -288,5 +293,68 @@ fun Avatar(letter: String, size: Int = 44, tint: Color = Subtle, textColor: Colo
         contentAlignment = Alignment.Center
     ) {
         Text(letter, style = FaturaType.titleMd, color = textColor)
+    }
+}
+
+/** One destination in the bottom bar: icon over a label, with the design's ink indicator when active. */
+@Composable
+fun NavItem(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.height(64.dp).clickable { onClick() },
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(if (selected) Navy else Color.Transparent)
+        )
+        Spacer(Modifier.height(8.dp))
+        Icon(icon, contentDescription = label, tint = if (selected) Navy else Muted, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(label, style = FaturaType.small, color = if (selected) Navy else Muted)
+    }
+}
+
+/**
+ * The bottom bar from the approved design: three destinations and a raised centre action that starts
+ * a new invoice. It belongs to the three root screens only; the builder and the preview are focused
+ * flows and keep it out.
+ */
+@Composable
+fun FaturaBottomBar(
+    onInvoices: () -> Unit,
+    onCustomers: () -> Unit,
+    onSettings: () -> Unit,
+    onNew: () -> Unit,
+    invoicesSelected: Boolean = false,
+    customersSelected: Boolean = false,
+    settingsSelected: Boolean = false
+) {
+    Box(modifier = Modifier.fillMaxWidth().background(Surface)) {
+        Hairline()
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = (-12).dp)
+                .size(56.dp)
+                .background(Orange, CircleShape)
+                .clickable { onNew() },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Outlined.Add, contentDescription = "فاتورة جديدة", tint = Surface, modifier = Modifier.size(26.dp))
+        }
+        Row(modifier = Modifier.fillMaxWidth().padding(top = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+            NavItem(Icons.Outlined.ReceiptLong, "الفواتير", invoicesSelected, onInvoices, Modifier.weight(1f))
+            NavItem(Icons.Outlined.Group, "زبائن", customersSelected, onCustomers, Modifier.weight(1f))
+            Spacer(Modifier.weight(1f))
+            NavItem(Icons.Outlined.Settings, "الإعدادات", settingsSelected, onSettings, Modifier.weight(1f))
+        }
     }
 }

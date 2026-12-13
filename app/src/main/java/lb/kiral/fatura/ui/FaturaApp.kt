@@ -3,6 +3,8 @@ package lb.kiral.fatura.ui
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -89,6 +91,8 @@ fun FaturaApp(store: Store, filesDir: File) {
         )
     }
 
+    Column(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.weight(1f)) {
     when (screen) {
         Screen.BUILDER -> BuilderScreen(
             draft = draft,
@@ -180,6 +184,21 @@ fun FaturaApp(store: Store, filesDir: File) {
             },
             onPickLogo = { logoPicker.launch("image/*") },
             onBack = { screen = Screen.BUILDER }
+        )
+    }
+    }
+    if (screen == Screen.INVOICES || screen == Screen.CUSTOMERS || screen == Screen.SETTINGS) {
+        FaturaBottomBar(
+            onInvoices = { screen = Screen.INVOICES },
+            onCustomers = { screen = Screen.CUSTOMERS },
+            onSettings = { screen = Screen.SETTINGS },
+            onNew = {
+                draft = emptyInvoice(settings)
+                screen = Screen.BUILDER
+            },
+            invoicesSelected = screen == Screen.INVOICES,
+            customersSelected = screen == Screen.CUSTOMERS,
+            settingsSelected = screen == Screen.SETTINGS
         )
     }
 }
