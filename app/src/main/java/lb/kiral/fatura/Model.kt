@@ -1,0 +1,53 @@
+package lb.kiral.fatura
+
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** The three documents the app produces. Each has its own title on the PDF and its own number sequence. */
+enum class DocType(val title: String, val numberPrefix: String) {
+    INVOICE("فاتورة", "INV"),
+    QUOTE("عرض سعر", "QT"),
+    RECEIPT("إيصال استلام", "RCP")
+}
+
+enum class Money(val code: String, val label: String) {
+    USD("USD", "دولار"),
+    LBP("LBP", "ل.ل")
+}
+
+data class LineItem(
+    val name: String = "",
+    val qty: Int = 1,
+    val unitPrice: Double = 0.0
+) {
+    val total: Double get() = qty * unitPrice
+}
+
+data class Customer(val name: String = "", val phone: String = "")
+
+data class Invoice(
+    val type: DocType = DocType.INVOICE,
+    val number: Int = 1,
+    val money: Money = Money.USD,
+    val customer: Customer = Customer(),
+    val items: List<LineItem> = emptyList(),
+    val discount: Double = 0.0,
+    val note: String = "",
+    val date: Long = System.currentTimeMillis()
+) {
+    val subtotal: Double get() = items.sumOf { it.total }
+    val total: Double get() = (subtotal - discount).coerceAtLeast(0.0)
+    val label: String get() = "${type.title} رقم ${number.toString().padStart(4, '0')}"
+}
+
+/** Numeric DD/MM/YYYY everywhere, never a month name. */
+fun formatDate(epochMillis: Long): String =
+    SimpleDateFormat("dd/MM/yyyy", Locale.US).format(Date(epochMillis))
+
+/** 12.50 -> "$ 12.50", 150000 -> "150,000 ل.ل" */
+fun formatMoney(value: Double, money: Money): String {
+    val decimals = if (money == Money.LBP) 0 else 2
+    val body = String.format(Locale.US, "%,.${decimals}f", value)
+    return if (money == Money.USD) "\$ $body" else "$body ل.ل"
+}
