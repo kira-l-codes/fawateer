@@ -225,11 +225,13 @@ fun FaturaField(
         onValueChange = onValueChange,
         singleLine = true,
         textStyle = style.copy(color = Navy, textAlign = align),
+        maxLines = 1,
         cursorBrush = SolidColor(Orange),
         modifier = modifier,
         decorationBox = { inner ->
             Row(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .heightIn(min = Dimens.rowHeight)
                     .background(Paper, RoundedCornerShape(Dimens.fieldRadius))
                     .border(1.dp, Line, RoundedCornerShape(Dimens.fieldRadius))

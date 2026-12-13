@@ -240,7 +240,7 @@ private fun TotalsBar(draft: Invoice, onDraftChange: (Invoice) -> Unit, onPrevie
                     value = if (draft.discount == 0.0) "" else draft.discount.toString(),
                     onValueChange = { text -> onDraftChange(draft.copy(discount = text.toDoubleOrNull() ?: 0.0)) },
                     placeholder = "0",
-                    modifier = Modifier.width(96.dp),
+                    modifier = Modifier.width(88.dp),
                     style = FaturaType.monoMd,
                     prefix = if (draft.money == Money.USD) "$" else "ل.ل"
                 )
@@ -291,8 +291,8 @@ private fun ItemCard(
                 value = if (item.unitPrice == 0.0) "" else item.unitPrice.toString(),
                 onValueChange = { text -> onPrice(text.toDoubleOrNull() ?: 0.0) },
                 placeholder = "0",
-                modifier = Modifier.width(112.dp),
-                style = FaturaType.monoLg,
+                modifier = Modifier.width(92.dp),
+                style = FaturaType.monoMd,
                 prefix = if (money == Money.USD) "$" else "ل.ل"
             )
             Spacer(Modifier.width(10.dp))
@@ -320,12 +320,12 @@ private fun Stepper(qty: Int, onQty: (Int) -> Unit) {
     ) {
         // The design reads plus, quantity, minus from right to left in this layout.
         Box(
-            modifier = Modifier.size(width = 44.dp, height = Dimens.rowHeight).clickable { onQty(qty + 1) },
+            modifier = Modifier.size(width = 40.dp, height = Dimens.rowHeight).clickable { onQty(qty + 1) },
             contentAlignment = Alignment.Center
         ) { Icon(Icons.Outlined.Add, contentDescription = "زيادة", tint = Navy, modifier = Modifier.size(18.dp)) }
-        Text(qty.toString(), style = FaturaType.titleMd, textAlign = TextAlign.Center, modifier = Modifier.width(28.dp))
+        Text(qty.toString(), style = FaturaType.titleMd, textAlign = TextAlign.Center, modifier = Modifier.width(24.dp))
         Box(
-            modifier = Modifier.size(width = 44.dp, height = Dimens.rowHeight).clickable { onQty(qty - 1) },
+            modifier = Modifier.size(width = 40.dp, height = Dimens.rowHeight).clickable { onQty(qty - 1) },
             contentAlignment = Alignment.Center
         ) { Icon(Icons.Outlined.Remove, contentDescription = "إنقاص", tint = Navy, modifier = Modifier.size(18.dp)) }
     }
