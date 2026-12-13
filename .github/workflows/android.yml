@@ -109,10 +109,16 @@ jobs:
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell am instrument -w -e class lb.kiral.fatura.FlowTest,lb.kiral.fatura.EvidenceTest lb.kiral.fatura.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee /tmp/instrument.log
+            gradle :app:assembleDebug -PappVersionName=0.0.9 --console=plain --stacktrace
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell am force-stop lb.kiral.fatura
+            adb shell am start -n lb.kiral.fatura/.MainActivity
+            sleep 15
+            mkdir -p evidence
+            adb exec-out screencap -p > evidence/10-update-card.png
             adb root
             adb wait-for-device
             sleep 5
-            mkdir -p evidence
             adb shell ls -l /data/data/lb.kiral.fatura/files/evidence || true
             adb pull /data/data/lb.kiral.fatura/files/evidence/. evidence/ || true
             cat evidence/log.txt || true
