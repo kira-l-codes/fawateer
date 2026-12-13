@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import lb.kiral.fatura.BuildConfig
@@ -491,7 +492,10 @@ private fun InvoiceRow(invoice: Invoice, onClick: () -> Unit) {
                     style = FaturaType.titleMd,
                     modifier = Modifier.weight(1f, fill = false),
                     textAlign = TextAlign.Right,
-                    maxLines = 1
+                    // Two lines at a large system font, and an ellipsis if it still does not fit:
+                    // a customer name is never silently cut.
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.width(8.dp))
                 // The hash and the digits are isolated together, so the hash cannot jump to the other end.

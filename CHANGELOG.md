@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- A bottom navigation bar: الفواتير, زبائن, الإعدادات, and a raised centre action that starts a new invoice.
+  The builder and the preview keep it out.
+- The app updates itself: the card downloads the release APK, hands it to the system installer, explains
+  the install permission when it is off, and remembers a version that was skipped.
+- A customer name in the invoices list wraps instead of being clipped at a large system font.
+
 ## 0.2.4
 
 - The look is rebuilt against the approved Stitch screens: Cairo and Source Code Pro, the sampled palette,
