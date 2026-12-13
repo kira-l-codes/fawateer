@@ -394,11 +394,11 @@ class EvidenceTest {
         runCatching { ui.executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES allow").close() }
         Thread.sleep(1500)
         System.gc()
-        @Volatile var shooting = true
+        val shooting = java.util.concurrent.atomic.AtomicBoolean(true)
         val frames = mutableListOf<File>()
         val shooter = Thread {
             var n = 0
-            while (shooting && n < 14) {
+            while (shooting.get() && n < 14) {
                 val frame = File(evidenceDir(), "installer-frame-%02d.png".format(n))
                 val shot = runCatching { ui.takeScreenshot() }.getOrNull()
                 if (shot != null) {
@@ -420,7 +420,7 @@ class EvidenceTest {
             FileOutputStream(File(evidenceDir(), "update-focus.txt")).use { it.write(focus.toByteArray()) }
         }
         Thread.sleep(2000)
-        shooting = false
+        shooting.set(false)
         runCatching { shooter.join(4000) }
         FileOutputStream(File(evidenceDir(), "installer-step.txt"), true).use { it.write("frames=${synchronized(frames) { frames.size }}\n".toByteArray()) }
         runCatching { ui.executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES deny").close() }
