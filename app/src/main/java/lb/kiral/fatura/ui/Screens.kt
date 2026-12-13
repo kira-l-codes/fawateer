@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Search
@@ -512,7 +514,8 @@ private fun InvoiceRow(invoice: Invoice, onClick: () -> Unit) {
                     invoice.customer.name.ifBlank { "بلا زبون" },
                     style = FaturaType.titleMd,
                     modifier = Modifier.weight(1f, fill = false),
-                    textAlign = TextAlign.Right
+                    textAlign = TextAlign.Right,
+                    maxLines = 1
                 )
                 Spacer(Modifier.width(8.dp))
                 // The hash and the digits are isolated together, so the hash cannot jump to the other end.
@@ -527,18 +530,28 @@ private fun InvoiceRow(invoice: Invoice, onClick: () -> Unit) {
                 textAlign = TextAlign.Right
             )
         }
-        Spacer(Modifier.width(12.dp))
-        Column(horizontalAlignment = Alignment.Start) {
-            Text(formatMoneyUi(invoice.total, invoice.money), style = FaturaType.titleLg)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "PDF",
-                style = FaturaType.monoSm,
-                modifier = Modifier
-                    .background(Subtle, RoundedCornerShape(Dimens.chipRadius))
-                    .border(1.dp, Line, RoundedCornerShape(Dimens.chipRadius))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            )
+        Spacer(Modifier.width(10.dp))
+        // One line, like the design: amount then the PDF mark. The mark keeps its icon only when the
+        // row is too narrow for its label.
+        BoxWithConstraints {
+            val roomy = maxWidth >= 340.dp
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(formatMoneyUi(invoice.total, invoice.money), style = FaturaType.titleLg, maxLines = 1)
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .background(Subtle, RoundedCornerShape(Dimens.chipRadius))
+                        .border(1.dp, Line, RoundedCornerShape(Dimens.chipRadius))
+                        .padding(horizontal = if (roomy) 8.dp else 6.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (roomy) {
+                        Text("PDF", style = FaturaType.monoSm)
+                    } else {
+                        Icon(Icons.Outlined.Description, contentDescription = "PDF", tint = Muted, modifier = Modifier.size(14.dp))
+                    }
+                }
+            }
         }
     }
 }

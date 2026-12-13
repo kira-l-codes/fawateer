@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4
+
+- The look is rebuilt against the approved Stitch screens: Cairo and Source Code Pro, the sampled palette,
+  the design's type scale, radii and borders, and every screen laid out to match.
+- The invoices list keeps the design's one-line row, with the PDF mark dropping to its icon on a narrow screen.
+
 ## 0.2.3
 
 - The invoices list title keeps its natural width, so it no longer clips on a 320dp screen.
