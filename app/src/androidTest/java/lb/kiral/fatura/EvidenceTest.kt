@@ -102,6 +102,13 @@ class EvidenceTest {
         }
     }
 
+    /** Closes whatever window is on top, including another app's sheet. */
+    private fun globalBack() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+        Thread.sleep(1500)
+    }
+
     /** Share and print open other apps' own windows; a failure here must not lose the captures above. */
     @Test
     fun shareAndPrintOpen() {
@@ -110,13 +117,14 @@ class EvidenceTest {
             tap("مشاركة PDF")
             Thread.sleep(2500)
         }
-        runCatching { Espresso.pressBack() }
-        Thread.sleep(1500)
+        globalBack()
+        globalBack()
+        rule.waitForIdle()
         step("9-print-dialog") {
             tap("طباعة")
-            Thread.sleep(3000)
+            Thread.sleep(4000)
         }
-        runCatching { Espresso.pressBack() }
+        globalBack()
         Thread.sleep(1000)
     }
 
