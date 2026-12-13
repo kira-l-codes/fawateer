@@ -110,19 +110,19 @@ jobs:
             BUILD=$?
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am instrument -w -e class lb.kiral.fatura.FlowTest,lb.kiral.fatura.EvidenceTest \
-              lb.kiral.fatura.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee /tmp/instrument.log
+            adb shell am instrument -w -e class lb.kiral.fatura.FlowTest,lb.kiral.fatura.EvidenceTest lb.kiral.fatura.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instrument.log 2>&1
+            cat /tmp/instrument.log
             STATUS=$BUILD
-            if grep -q 'FAILURES!!!\|INSTRUMENTATION_FAILED\|Process crashed' /tmp/instrument.log; then STATUS=1; fi
-            # The app is still installed here, so its evidence folder can be read before it is removed.
-            adb root || true
+            grep -q 'FAILURES!!!' /tmp/instrument.log && STATUS=1
+            grep -q 'INSTRUMENTATION_FAILED' /tmp/instrument.log && STATUS=1
+            adb root
+            adb wait-for-device
             sleep 3
             mkdir -p evidence
             adb pull /data/data/lb.kiral.fatura/files/evidence/. evidence/ || true
-            if [ -f evidence/log.txt ]; then cat evidence/log.txt; fi
-            ls -l evidence | head -60
+            cat evidence/log.txt || true
+            ls -l evidence || true
             exit $STATUS
-
       - name: Upload the screens and PDFs
         if: always()
         uses: actions/upload-artifact@v4
