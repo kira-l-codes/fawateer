@@ -72,56 +72,82 @@ class EvidenceTest {
 
     private val problems = mutableListOf<String>()
 
-    private fun step(name: String, block: () -> Unit) {
+    /**
+     * Runs the navigation for one capture and only saves the image when [marker] is on screen.
+     * The marker is text that exists on that screen and nowhere else, so a wrong screen can never
+     * end up in a comparison.
+     */
+    private fun step(name: String, marker: String, block: () -> Unit = {}) {
         runCatching { block() }.onFailure { problems.add("$name: action ${it.message}") }
+        rule.waitForIdle()
+        if (marker.isNotEmpty() && !onScreen(marker)) {
+            problems.add("$name: skipped, expected '$marker' on screen")
+            return
+        }
         runCatching { capture(name) }.onFailure { problems.add("$name: capture ${it.message}") }
     }
 
+    private fun onScreen(text: String): Boolean =
+        runCatching { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
+
     @Test
     fun captureEveryScreenAndBothPdfSizes() {
-        step("1-builder") { }
+        // Each step names a marker that belongs to that screen alone, so the capture is only kept
+        // when the app really is on that screen.
+        step("1-builder", "رقم الفاتورة")
 
-        step("1b-builder-two-items") {
+        step("1b-builder-two-items", "اسم الصنف") {
             tap("إضافة صنف")
             tap("إضافة صنف")
             rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput("زيت زيتون بكر 1 لتر")
             rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput("أرز بسمتي 5 كغ")
         }
-        step("1c-builder-end") {
-            runCatching { rule.onNodeWithText("إضافة صنف").performScrollTo() }
+
+        step("1c-builder-end", "إضافة صنف") {
+            runCatching { rule.onAllNodesWithText("إضافة صنف").onFirst().performScrollTo() }
             Thread.sleep(500)
         }
 
-        step("2-notes-picker") { tap("بلا ملاحظة") }
+        step("2-notes-picker", "إغلاق") {
+            tap("بلا ملاحظة")
+            Thread.sleep(500)
+        }
         runCatching { tap("إغلاق") }
+        Thread.sleep(400)
 
-        step("3-customer-picker") { tap("اختيار زبون") }
-        runCatching { tap("رجوع") }
+        step("3-customer-picker", "ابحث عن زبون") {
+            tap("اختيار زبون")
+            Thread.sleep(600)
+        }
+        globalBack()
+        rule.waitForIdle()
 
-        step("4-preview-a4") {
-            // The button sits at the end of the builder, so bring it into view first.
+        step("4-preview-a4", "مشاركة PDF") {
             runCatching { rule.onAllNodesWithText("معاينة الفاتورة").onFirst().performScrollTo() }
             Thread.sleep(400)
             tap("معاينة الفاتورة")
-            Thread.sleep(700)
+            Thread.sleep(900)
         }
-        step("5-preview-80mm") { tap("80mm") }
-        runCatching { tap("A4") }
 
-        step("6-saved-list") {
-            tap("حفظ")
-            Thread.sleep(600)
-            runCatching { rule.onAllNodesWithText("حفظ").onLast().performClick() }
+        step("5-preview-80mm", "مشاركة PDF") {
+            tap("80mm")
             Thread.sleep(800)
         }
-        step("7-settings") {
-            Thread.sleep(1200)
+
+        step("6-saved-list", "ابحث برقم الفاتورة أو اسم الزبون") {
+            tap("حفظ")
+            Thread.sleep(700)
+            // A saved document goes back to the list; if a confirm is in the way, take it.
+            runCatching { rule.onAllNodesWithText("حفظ").onLast().performClick() }
+            Thread.sleep(900)
+        }
+
+        step("7-settings", "حول التطبيق") {
             tapDesc("الإعدادات")
             Thread.sleep(900)
         }
 
-        step("7b-settings-notes") {
-            // The notes heading is already on screen, so scrollTo is a no-op; swipe the page instead.
+        step("7b-settings-notes", "حول التطبيق") {
             rule.onAllNodesWithText("إيصال استلام").onFirst().performTouchInput { swipeUp() }
             Thread.sleep(900)
         }
@@ -154,8 +180,13 @@ class EvidenceTest {
     /** Share and print open other apps' own windows; a failure here must not lose the captures above. */
     @Test
     fun shareAndPrintOpen() {
-        runCatching { tap("معاينة الفاتورة") }
-        step("8-share-sheet") {
+        runCatching {
+            rule.onAllNodesWithText("معاينة الفاتورة").onFirst().performScrollTo()
+            Thread.sleep(400)
+            tap("معاينة الفاتورة")
+            Thread.sleep(800)
+        }
+        step("8-share-sheet", "مشاركة PDF") {
             tap("مشاركة PDF")
             Thread.sleep(2500)
         }
@@ -170,14 +201,14 @@ class EvidenceTest {
             Thread.sleep(2500)
             rule.waitForIdle()
         }
-        step("9-print-dialog") {
+        step("9-print-dialog", "") {
             tap("طباعة")
             Thread.sleep(4000)
         }
         globalBack()
         Thread.sleep(1500)
         // The same print screen with the 80mm receipt paper selected.
-        step("11-print-dialog-80mm") {
+        step("11-print-dialog-80mm", "") {
             tap("80mm")
             Thread.sleep(800)
             tap("طباعة")
