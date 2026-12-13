@@ -11,6 +11,7 @@ import lb.kiral.fatura.Invoice
 import lb.kiral.fatura.PaperSize
 import lb.kiral.fatura.data.Settings
 import lb.kiral.fatura.formatDate
+import lb.kiral.fatura.ltr
 import lb.kiral.fatura.formatMoney
 import java.io.File
 import java.io.FileOutputStream
@@ -69,6 +70,10 @@ object InvoicePdf {
         return lines
     }
 
+    /** "فاتورة رقم 0042" with the number kept in its own direction, so the space never collapses. */
+    private fun titleLine(invoice: Invoice): String =
+        invoice.type.title + " رقم " + ltr(invoice.number.toString().padStart(4, '0'))
+
     private fun drawLogo(canvas: Canvas, settings: Settings, left: Float, top: Float, size: Float) {
         if (settings.logoPath.isBlank()) return
         val bitmap = runCatching { BitmapFactory.decodeFile(settings.logoPath) }.getOrNull() ?: return
@@ -94,7 +99,7 @@ object InvoicePdf {
         }
         drawLogo(canvas, settings, left, margin, 52f)
 
-        text(canvas, invoice.label, left, margin + 74f, paint(12f, NAVY, true), false)
+        text(canvas, titleLine(invoice), left, margin + 74f, paint(12f, NAVY, true), false)
         text(canvas, formatDate(invoice.date), left, margin + 90f, paint(10f, MUTED), false)
 
         var y = margin + 104f
@@ -190,7 +195,7 @@ object InvoicePdf {
         canvas.drawLine(left, y, right, y, paint(0.8f, LINE))
         y += 14f
 
-        text(canvas, invoice.label, right, y, paint(10f, NAVY, true), true)
+        text(canvas, titleLine(invoice), right, y, paint(10f, NAVY, true), true)
         y += 13f
         text(canvas, formatDate(invoice.date), right, y, paint(9f, MUTED), true)
         y += 13f
