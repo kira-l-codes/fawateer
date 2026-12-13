@@ -449,7 +449,7 @@ private fun BuilderScreen(
                 Spacer(Modifier.height(16.dp))
             }
 
-            Column(modifier = Modifier.fillMaxWidth().background(Color.White).padding(16.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text("المجموع", color = Muted, fontSize = 15.sp, modifier = Modifier.weight(1f))
                     Text(formatMoneyUi(subtotal, draft.money), color = Navy, fontSize = 16.sp)
@@ -470,10 +470,10 @@ private fun BuilderScreen(
                     Text("الإجمالي", color = Navy, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Text(formatMoneyUi(total, draft.money), color = Orange, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 Button(
                     onClick = onPreview,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Orange)
                 ) { Text("معاينة ${draft.type.title}", fontSize = 17.sp) }
             }

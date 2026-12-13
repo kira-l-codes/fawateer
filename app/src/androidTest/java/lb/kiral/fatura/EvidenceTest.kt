@@ -4,15 +4,10 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.Espresso
@@ -44,11 +39,11 @@ class EvidenceTest {
     private fun evidenceDir(): File =
         File(context.filesDir, "evidence").apply { mkdirs() }
 
+    /** A whole-screen capture, so dialogs and other apps' windows (the share sheet, the print dialog) show up too. */
     private fun capture(name: String) {
         rule.waitForIdle()
-        val roots = rule.onAllNodes(isRoot())
-        val target = if (roots.fetchSemanticsNodes().size > 1) roots.onLast() else rule.onRoot()
-        val bitmap = target.captureToImage().asAndroidBitmap()
+        val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            ?: error("the device did not return a screenshot")
         FileOutputStream(File(evidenceDir(), "$name.png")).use { output ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
         }
