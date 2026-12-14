@@ -457,6 +457,10 @@ class EvidenceTest {
         capture("products-2-picker")
         tap("دهان بلاستيك أبيض 20 لتر")
         assertTrue("back on the draft with the product as a line", onScreen("دهان بلاستيك أبيض 20 لتر"))
+        // The picture has to show the row itself, not only the total: scroll to the bottom of the
+        // draft so the filled line and the total are in the same frame.
+        runCatching { rule.onAllNodesWithText("الإجمالي").onFirst().performScrollTo() }
+        rule.waitForIdle()
         capture("products-3-picked")
     }
 
