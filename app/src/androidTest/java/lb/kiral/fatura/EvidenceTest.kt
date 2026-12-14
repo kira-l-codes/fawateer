@@ -331,6 +331,11 @@ class EvidenceTest {
         runCatching { rule.onAllNodes(hasSetTextAction())[1].performTextInput("20") }
         rule.waitForIdle()
         Espresso.closeSoftKeyboard()
+        // A customer on it too, so no row in the list reads «بلا زبون».
+        runCatching { tap("اختيار زبون") }
+        Thread.sleep(500)
+        runCatching { rule.onAllNodesWithText("سوبرماركت النور").onFirst().performTouchInput { click() } }
+        Thread.sleep(700)
         runCatching { rule.onAllNodesWithText("معاينة الفاتورة").onFirst().performScrollTo() }
         Thread.sleep(300)
         tap("معاينة الفاتورة")
