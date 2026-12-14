@@ -41,6 +41,9 @@ class SheetRenderer(
     }.getOrNull()
 
     companion object {
+        /** Measurement scale in pixels per millimetre; the ops never depend on it. */
+        const val MEASURE_SCALE = 8f
+
         const val NAVY = 0xFF12263A.toInt()
         const val MUTED = 0xFF4D6076.toInt()
         const val ORANGE = 0xFFC05621.toInt()
@@ -53,8 +56,14 @@ class SheetRenderer(
 
     // ------------------------------------------------------------------ painting
 
-    private var canvas: Canvas? = null
-    private var scale = 1f
+    private val ops = mutableListOf<SheetOp>()
+
+    /**
+     * Measurement runs at a fixed scale, never at the output scale, so the list of operations is
+     * the same for a small preview, a printed page and the web page. Line breaks cannot depend on
+     * how big the sheet is being drawn.
+     */
+    private val scale = MEASURE_SCALE
 
     private fun px(mm: Float): Float = mm * scale
 
@@ -68,38 +77,32 @@ class SheetRenderer(
         }
 
     private fun text(value: String, xMm: Float, yMm: Float, p: Paint, align: Align = Align.RIGHT) {
-        val c = canvas ?: return
-        p.textAlign = when (align) {
-            Align.RIGHT -> Paint.Align.RIGHT
-            Align.LEFT -> Paint.Align.LEFT
-            Align.CENTER -> Paint.Align.CENTER
-        }
-        c.drawText(value, px(xMm), px(yMm), p)
+        ops.add(
+            SheetOp.Text(
+                text = value,
+                x = xMm,
+                y = yMm,
+                sizeMm = p.textSize / scale,
+                color = p.color,
+                bold = p.isFakeBoldText,
+                mono = p.typeface === mono,
+                align = align.name.lowercase()
+            )
+        )
     }
 
     private enum class Align { RIGHT, LEFT, CENTER }
 
     private fun fill(x: Float, y: Float, w: Float, h: Float, color: Int, radiusMm: Float = 0f) {
-        val c = canvas ?: return
-        val p = Paint().apply { isAntiAlias = true; this.color = color }
-        if (radiusMm > 0f) c.drawRoundRect(RectF(px(x), px(y), px(x + w), px(y + h)), px(radiusMm), px(radiusMm), p)
-        else c.drawRect(RectF(px(x), px(y), px(x + w), px(y + h)), p)
+        ops.add(SheetOp.Rect(x, y, w, h, color, radiusMm))
     }
 
     private fun stroke(x: Float, y: Float, w: Float, h: Float, color: Int, widthMm: Float = 0.25f, radiusMm: Float = 0f) {
-        val c = canvas ?: return
-        val p = Paint().apply {
-            isAntiAlias = true; style = Paint.Style.STROKE; strokeWidth = px(widthMm); this.color = color
-        }
-        if (radiusMm > 0f) c.drawRoundRect(RectF(px(x), px(y), px(x + w), px(y + h)), px(radiusMm), px(radiusMm), p)
-        else c.drawRect(RectF(px(x), px(y), px(x + w), px(y + h)), p)
+        ops.add(SheetOp.Rect(x, y, w, h, color, radiusMm, stroke = true, strokeWidth = widthMm))
     }
 
     private fun line(x1: Float, y1: Float, x2: Float, y2: Float, color: Int = LINE, widthMm: Float = 0.25f) {
-        val c = canvas ?: return
-        c.drawLine(px(x1), px(y1), px(x2), px(y2), Paint().apply {
-            isAntiAlias = true; this.color = color; strokeWidth = px(widthMm)
-        })
+        ops.add(SheetOp.Line(x1, y1, x2, y2, color, widthMm))
     }
 
     private fun wrap(value: String, p: Paint, maxMm: Float): List<String> {
@@ -130,11 +133,23 @@ class SheetRenderer(
 
     // -------------------------------------------------------------------- layout
 
-    /** Lays the sheet out; with a canvas it also draws it. Returns the height it needs, in mm. */
-    fun render(target: Canvas?, pxPerMm: Float): Float {
-        canvas = target
-        scale = pxPerMm
-        return if (paper == PaperSize.A4) a4() else receipt()
+    /** Lays the sheet out once and hands back the operations that describe it. */
+    fun layout(): SheetOps {
+        ops.clear()
+        val heightMm = if (paper == PaperSize.A4) a4() else receipt()
+        return SheetOps(widthMm(paper), heightMm, ops.toList(), logoDataUrl())
+    }
+
+    private var cachedLogo: String? = null
+
+    /** The shop mark as a data URL, so the same sheet can be painted in a browser. */
+    private fun logoDataUrl(): String? {
+        val bitmap = logo ?: return null
+        cachedLogo?.let { return it }
+        val out = java.io.ByteArrayOutputStream()
+        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+        val encoded = android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+        return ("data:image/png;base64," + encoded).also { cachedLogo = it }
     }
 
     private fun a4(): Float {
@@ -155,15 +170,14 @@ class SheetRenderer(
         var addressBottom = headTop
         if (style.logo) {
             if (logo != null) {
-                canvas?.let { c ->
-                    c.drawBitmap(logo, null, RectF(px(right - 20f), px(headTop), px(right), px(headTop + 20f)), Paint().apply { isAntiAlias = true })
-                }
+                ops.add(SheetOp.Image(right - 20f, headTop, 20f, 20f))
             } else {
-                val p = Paint().apply {
-                    isAntiAlias = true; style = Paint.Style.STROKE; strokeWidth = px(0.3f); color = MUTED
-                    pathEffect = DashPathEffect(floatArrayOf(px(1.2f), px(1.2f)), 0f)
-                }
-                canvas?.drawRoundRect(RectF(px(right - 20f), px(headTop), px(right), px(headTop + 20f)), px(1.5f), px(1.5f), p)
+                ops.add(
+                    SheetOp.Rect(
+                        right - 20f, headTop, 20f, 20f, MUTED,
+                        radius = 1.5f, stroke = true, strokeWidth = 0.3f, dashed = true
+                    )
+                )
                 text("الشعار", right - 10f, headTop + 11f, paint(3f, MUTED), Align.CENTER)
             }
         }
@@ -359,13 +373,14 @@ class SheetRenderer(
             val size = 11f
             val x = left + contentW / 2f - size / 2f
             if (logo != null) {
-                canvas?.drawBitmap(logo, null, RectF(px(x), px(y), px(x + size), px(y + size)), Paint().apply { isAntiAlias = true })
+                ops.add(SheetOp.Image(x, y, size, size))
             } else {
-                val p = Paint().apply {
-                    isAntiAlias = true; style = Paint.Style.STROKE; strokeWidth = px(0.25f); color = MUTED
-                    pathEffect = DashPathEffect(floatArrayOf(px(1f), px(1f)), 0f)
-                }
-                canvas?.drawRoundRect(RectF(px(x), px(y), px(x + size), px(y + size)), px(1f), px(1f), p)
+                ops.add(
+                    SheetOp.Rect(
+                        x, y, size, size, MUTED,
+                        radius = 1f, stroke = true, strokeWidth = 0.25f, dashed = true
+                    )
+                )
                 text("الشعار", left + contentW / 2f, y + 6.2f, paint(2.2f, MUTED), Align.CENTER)
             }
             y += size + 3f
