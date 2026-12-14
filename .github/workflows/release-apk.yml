@@ -96,6 +96,22 @@ jobs:
           fi
           gh release upload "$GITHUB_REF_NAME" "fawateer-${GITHUB_REF_NAME}.apk" --clobber
 
+      - name: Keep the build log
+        if: always()
+        run: |
+          set -euo pipefail
+          test -f /tmp/release.log || exit 0
+          mkdir -p /tmp/relog
+          cp /tmp/release.log /tmp/relog/release.log
+          cd /tmp/relog
+          git init -q .
+          git checkout -q -b relog
+          git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -q -m "Release build log for ${GITHUB_REF_NAME}" || exit 0
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" relog:relog
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - uses: actions/upload-artifact@v4
         with:
           name: app-release
