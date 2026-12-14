@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12263A">
+<title>فاتورتي</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand"><span class="mark">ف</span><span>فاتورتي</span></div>
+  <div class="seg" id="types">
+    <button type="button" data-type="INVOICE" class="on">فاتورة</button>
+    <button type="button" data-type="QUOTE">عرض سعر</button>
+    <button type="button" data-type="RECEIPT">إيصال استلام</button>
+  </div>
+  <div class="acts">
+    <button type="button" id="btnNew" class="ghost">جديد</button>
+    <button type="button" id="btnSave" class="ghost">حفظ</button>
+    <button type="button" id="btnPrint" class="primary">طباعة / PDF</button>
+  </div>
+</header>
+
+<main>
+  <section class="view">
+    <div class="viewbar">
+      <div class="seg small" id="papers">
+        <button type="button" data-paper="A4" class="on">A4</button>
+        <button type="button" data-paper="80mm">80mm</button>
+      </div>
+      <span id="hint" class="hint"></span>
+    </div>
+    <div class="paperwrap" id="paperwrap"><canvas id="sheet"></canvas></div>
+  </section>
+
+  <section class="form">
+
+    <fieldset>
+      <legend>الورقة</legend>
+      <div class="row3">
+        <label>رقم<input id="f-number" type="number" inputmode="numeric" min="1" step="1"></label>
+        <label>التاريخ <span class="sub" id="dateNote"></span><input id="f-date" type="date"></label>
+        <label>العملة
+          <select id="f-money">
+            <option value="USD">دولار</option>
+            <option value="LBP">ل.ل</option>
+          </select>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>الزبون</legend>
+      <div class="row2">
+        <label>الاسم<input id="f-customerName" type="text" placeholder="اسم الزبون"></label>
+        <label>الهاتف<input id="f-customerPhone" type="tel" inputmode="tel" placeholder="اختياري"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>الأصناف</legend>
+      <div class="items-head">
+        <span>الصنف</span><span>الوصف</span><span>الكمية</span><span>السعر</span><span>الإجمالي</span><span></span>
+      </div>
+      <div class="items" id="items"></div>
+      <button type="button" id="btnAddItem" class="add">+ صنف</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>الحساب</legend>
+      <div class="row2">
+        <label>خصم<input id="f-discount" type="number" inputmode="decimal" min="0" step="0.01" value="0"></label>
+        <label>المبلغ المدفوع<input id="f-paid" type="number" inputmode="decimal" min="0" step="0.01" value="0"></label>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="f-paidRows">
+        <span>إظهار المدفوع والرصيد على الورقة</span>
+      </label>
+      <div class="sums" id="sums"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>النشاط</legend>
+      <label>اسم النشاط<input id="f-businessName" type="text" placeholder="اسم المحل أو الشركة"></label>
+      <div class="row2">
+        <label>الهاتف<input id="f-phone" type="tel" inputmode="tel" placeholder="اختياري"></label>
+        <label>الشعار
+          <input id="f-logo" type="file" accept="image/*">
+        </label>
+      </div>
+      <label>العنوان<textarea id="f-address" rows="2" placeholder="سطر لكل سطر"></textarea></label>
+      <label>شروط الفاتورة<textarea id="f-termsText" rows="3"></textarea></label>
+      <div class="logostate">
+        <span id="logoState">لا شعار</span>
+        <button type="button" id="btnClearLogo" class="ghost small">إزالة الشعار</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>القالب</legend>
+      <div class="templates" id="templates"></div>
+      <div class="colors" id="colors"></div>
+      <div class="switches">
+        <label class="switch"><input type="checkbox" data-sw="band"><span>شريط العنوان</span></label>
+        <label class="switch"><input type="checkbox" data-sw="logo"><span>الشعار</span></label>
+        <label class="switch"><input type="checkbox" data-sw="address"><span>العنوان</span></label>
+        <label class="switch"><input type="checkbox" data-sw="amountBox"><span>صندوق المبلغ</span></label>
+        <label class="switch"><input type="checkbox" data-sw="ruled"><span>جدول مسطّر</span></label>
+        <label class="switch"><input type="checkbox" data-sw="signature"><span>التوقيع</span></label>
+        <label class="switch"><input type="checkbox" data-sw="terms"><span>الشروط</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>ملاحظة</legend>
+      <label>ملاحظة على الورقة<textarea id="f-note" rows="2" placeholder="اختياري"></textarea></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>المحفوظات</legend>
+      <div class="saved" id="saved"></div>
+    </fieldset>
+
+  </section>
+</main>
+
+<div id="printArea" class="printarea"></div>
+<div id="toast" class="toast"></div>
+
+<script src="sheet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
