@@ -65,6 +65,23 @@ fun FaturaApp(store: Store, filesDir: File) {
     var saveFailed by remember { mutableStateOf(false) }
     // True when the store could not write a file: the change on screen is not on the disk.
     var storeFailed by remember { mutableStateOf(false) }
+    // The same failure said once and then left alone: settings are saved on every typed letter, so
+    // a dialog per attempt would be a dialog per letter.
+    var storeFailureDismissed by remember { mutableStateOf(false) }
+    // The logo image itself did not land, so its path was never written.
+    var logoFailed by remember { mutableStateOf(false) }
+    // What this launch had to read from a `.bak`, said once, in the app's own words.
+    val recovered = remember { store.recoveredFiles() }
+    var recoveryAcknowledged by remember { mutableStateOf(false) }
+
+    fun noteStoreResult(ok: Boolean) {
+        if (ok) {
+            storeFailed = false
+            storeFailureDismissed = false
+        } else {
+            storeFailed = true
+        }
+    }
 
     var downloading by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf(0f) }
@@ -86,30 +103,73 @@ fun FaturaApp(store: Store, filesDir: File) {
     val logoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             val target = File(filesDir, "logo.bin")
-            runCatching {
+            val temp = File(filesDir, "logo.tmp")
+            // The image goes in whole or not at all: a half copy under the name the settings point
+            // at is a broken logo the app has no way to recognise.
+            val copied = runCatching {
                 context.contentResolver.openInputStream(uri)?.use { input ->
-                    target.outputStream().use { output -> input.copyTo(output) }
-                }
+                    temp.outputStream().use { output -> input.copyTo(output) }
+                } ?: error("the image could not be read")
+                if (!temp.renameTo(target)) error("the image could not be put in place")
+            }.isSuccess
+            if (copied) {
+                settings = settings.copy(logoPath = target.absolutePath)
+                noteStoreResult(store.saveSettings(settings))
+            } else {
+                temp.delete()
+                // The path is not written, so the settings keep the logo that is actually on disk.
+                logoFailed = true
             }
-            settings = settings.copy(logoPath = target.absolutePath)
-            if (!store.saveSettings(settings)) storeFailed = true
         }
     }
 
     fun persistSettings(updated: Settings) {
         settings = updated
-        if (!store.saveSettings(updated)) storeFailed = true
+        noteStoreResult(store.saveSettings(updated))
     }
 
-    if (storeFailed) {
+    if (storeFailed && !storeFailureDismissed) {
         AlertDialog(
-            onDismissRequest = { storeFailed = false },
+            onDismissRequest = { storeFailureDismissed = true },
             containerColor = Surface,
             shape = androidx.compose.foundation.shape.RoundedCornerShape(Dimens.cardRadius),
             title = { Text("ما انحفظ", style = FaturaType.headlineMd) },
             text = { Text("ما قدرنا نكتب الملف على الجهاز، فالتغيير مش محفوظ. جرّب مرة تانية، وما تسكّر التطبيق قبل ما ينجح.", style = FaturaType.bodyMd, color = Muted) },
             confirmButton = {
-                TextButton(onClick = { storeFailed = false }) { Text("حسناً", style = FaturaType.labelLg, color = Orange) }
+                TextButton(onClick = { storeFailureDismissed = true }) { Text("حسناً", style = FaturaType.labelLg, color = Orange) }
+            }
+        )
+    }
+
+    if (logoFailed) {
+        AlertDialog(
+            onDismissRequest = { logoFailed = false },
+            containerColor = Surface,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(Dimens.cardRadius),
+            title = { Text("ما انحفظ الشعار", style = FaturaType.headlineMd) },
+            text = { Text("ما قدرنا ننقل الصورة، فالشعار القديم ضل متل ما هو. جرّب صورة تانية.", style = FaturaType.bodyMd, color = Muted) },
+            confirmButton = {
+                TextButton(onClick = { logoFailed = false }) { Text("حسناً", style = FaturaType.labelLg, color = Orange) }
+            }
+        )
+    }
+
+    if (recovered.isNotEmpty() && !recoveryAcknowledged) {
+        AlertDialog(
+            onDismissRequest = { recoveryAcknowledged = true },
+            containerColor = Surface,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(Dimens.cardRadius),
+            title = { Text("رجعت البيانات من نسخة محفوظة", style = FaturaType.headlineMd) },
+            text = {
+                Text(
+                    "الملف كان مضروب، فرجّعنا آخر نسخة سليمة منه: ${recoveredArabic(recovered)}. " +
+                        "راجعها، وأول حفظ بيكتب نسخة سليمة مكان الملف المضروب.",
+                    style = FaturaType.bodyMd,
+                    color = Muted
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { recoveryAcknowledged = true }) { Text("حسناً", style = FaturaType.labelLg, color = Orange) }
             }
         )
     }
@@ -268,8 +328,9 @@ fun FaturaApp(store: Store, filesDir: File) {
                         if (saved == null) {
                             // The PDF is on the phone; the record is not. Say so instead of
                             // showing a document the list will never have.
-                            storeFailed = true
+                            noteStoreResult(false)
                         } else {
+                            noteStoreResult(true)
                             if (wasNew) {
                                 val numbers = settings.nextNumbers.toMutableMap()
                                 numbers[saved.type] = saved.number + 1
@@ -299,20 +360,18 @@ fun FaturaApp(store: Store, filesDir: File) {
                 screen = Screen.BUILDER
             },
             onAdd = { customer ->
-                if (store.saveCustomer(customer)) {
+                val written = store.saveCustomer(customer)
+                noteStoreResult(written)
+                if (written) {
                     customers = store.loadCustomers()
                     draft = draft.copy(customer = customer)
                     screen = Screen.BUILDER
-                } else {
-                    storeFailed = true
                 }
             },
             onDelete = { customer ->
-                if (store.deleteCustomer(customer)) {
-                    customers = store.loadCustomers()
-                } else {
-                    storeFailed = true
-                }
+                val written = store.deleteCustomer(customer)
+                noteStoreResult(written)
+                if (written) customers = store.loadCustomers()
             },
             onBack = {
                 customersFromBuilder = false
@@ -338,11 +397,11 @@ fun FaturaApp(store: Store, filesDir: File) {
                 screen = Screen.BUILDER
             },
             onDelete = { invoice ->
-                if (store.deleteInvoice(invoice.id)) {
+                val written = store.deleteInvoice(invoice.id)
+                noteStoreResult(written)
+                if (written) {
                     invoices = store.loadInvoices()
                     if (previewing?.id == invoice.id) previewing = null
-                } else {
-                    storeFailed = true
                 }
             },
             onNew = {
@@ -374,11 +433,13 @@ fun FaturaApp(store: Store, filesDir: File) {
             },
             onSave = { value, replaced ->
                 val catalog = store.saveProduct(value, replaced)
-                if (catalog != null) products = catalog else storeFailed = true
+                noteStoreResult(catalog != null)
+                if (catalog != null) products = catalog
             },
             onDelete = {
                 val catalog = store.deleteProduct(it)
-                if (catalog != null) products = catalog else storeFailed = true
+                noteStoreResult(catalog != null)
+                if (catalog != null) products = catalog
             },
             onBack = {
                 productsFromBuilder = false
@@ -391,11 +452,9 @@ fun FaturaApp(store: Store, filesDir: File) {
             notes = notes,
             onSettings = { persistSettings(it) },
             onNotes = { updated ->
-                if (store.saveNotes(updated)) {
-                    notes = updated
-                } else {
-                    storeFailed = true
-                }
+                val written = store.saveNotes(updated)
+                noteStoreResult(written)
+                if (written) notes = updated
             },
             onPickLogo = { logoPicker.launch("image/*") },
             onBack = { screen = Screen.BUILDER }
@@ -433,3 +492,15 @@ private fun emptyInvoice(settings: Settings): Invoice = Invoice(
     money = settings.defaultMoney,
     items = listOf(LineItem())
 )
+
+/** The file names a person recognises, for the one message that says the data came back. */
+private fun recoveredArabic(files: Set<String>): String {
+    val names = mapOf(
+        "invoices.json" to "الفواتير",
+        "customers.json" to "الزبائن",
+        "products.json" to "المنتجات",
+        "notes.json" to "الملاحظات",
+        "settings.json" to "الإعدادات"
+    )
+    return files.mapNotNull { names[it] }.sorted().joinToString("، ")
+}

@@ -28,6 +28,16 @@ class Store(private val dir: File) {
     private val productsFile = File(dir, "products.json")
     private val settingsFile = File(dir, "settings.json")
 
+    /** Files read from their `.bak` this run, so the screen can say the data came back from a copy. */
+    private val recovered = mutableSetOf<String>()
+
+    /** Files that exist but neither they nor their `.bak` can be read: writing over them loses data. */
+    private val damaged = mutableSetOf<String>()
+
+    fun recoveredFiles(): Set<String> = recovered.toSet()
+
+    fun damagedFiles(): Set<String> = damaged.toSet()
+
     init {
         if (!dir.exists()) dir.mkdirs()
     }
@@ -35,9 +45,8 @@ class Store(private val dir: File) {
     // ---------------------------------------------------------------- invoices
 
     fun loadInvoices(): List<Invoice> {
-        val raw = readText(invoicesFile) ?: return emptyList()
+        val array = readArray(invoicesFile) ?: return emptyList()
         return runCatching {
-            val array = JSONArray(raw)
             (0 until array.length()).map { invoiceFrom(array.getJSONObject(it)) }
         }.getOrDefault(emptyList())
     }
@@ -113,9 +122,8 @@ class Store(private val dir: File) {
     // --------------------------------------------------------------- customers
 
     fun loadCustomers(): List<Customer> {
-        val raw = readText(customersFile) ?: return emptyList()
+        val array = readArray(customersFile) ?: return emptyList()
         return runCatching {
-            val array = JSONArray(raw)
             (0 until array.length()).map { index ->
                 val json = array.getJSONObject(index)
                 Customer(json.optString("name"), json.optString("phone"))
@@ -142,9 +150,8 @@ class Store(private val dir: File) {
     // ---------------------------------------------------------------- products
 
     fun loadProducts(): List<Product> {
-        val raw = readText(productsFile) ?: return emptyList()
+        val array = readArray(productsFile) ?: return emptyList()
         return runCatching {
-            val array = JSONArray(raw)
             (0 until array.length()).map { index ->
                 val json = array.getJSONObject(index)
                 Product(
@@ -188,14 +195,16 @@ class Store(private val dir: File) {
 
     /** Seeded with sensible Arabic defaults the first time the app runs; he can change them all. */
     fun loadNotes(): List<String> {
-        val raw = readText(notesFile)
-        if (raw == null) {
+        val array = readArray(notesFile)
+        if (array == null) {
+            // A file that is there but cannot be read is not an empty list: seeding over it would
+            // throw away whatever the salesman wrote, and the .bak is what he would get back.
+            if (notesFile.exists()) return DEFAULT_NOTES
             val seeded = DEFAULT_NOTES
             saveNotes(seeded)
             return seeded
         }
         return runCatching {
-            val array = JSONArray(raw)
             (0 until array.length()).map { array.getString(it) }
         }.getOrDefault(DEFAULT_NOTES)
     }
@@ -209,9 +218,8 @@ class Store(private val dir: File) {
     // ---------------------------------------------------------------- settings
 
     fun loadSettings(): Settings {
-        val raw = readText(settingsFile) ?: return Settings()
+        val json = readObject(settingsFile) ?: return Settings()
         return runCatching {
-            val json = JSONObject(raw)
             val numbers = mutableMapOf<DocType, Int>()
             DocType.entries.forEach { type ->
                 numbers[type] = json.optJSONObject("nextNumbers")?.optInt(type.name, 1) ?: 1
@@ -294,30 +302,70 @@ class Store(private val dir: File) {
         if (file.exists()) runCatching { file.readText() }.getOrNull() else null
 
     /**
+     * A data file, and the copy of it when the file itself cannot be read.
+     *
+     * A file that is there and does not parse is not an empty list. Reading it as one is how a
+     * damaged file becomes "no invoices" on the screen, and then the next save writes a one-invoice
+     * list over it. So: the file first, then its `.bak`; and when neither parses the file is
+     * remembered as damaged, and every write to it is refused until the app is restarted.
+     */
+    private fun readArray(file: File): JSONArray? {
+        val text = readText(file)
+        if (text != null) runCatching { return JSONArray(text) }
+        if (!file.exists()) return null
+        val fromBackup = runCatching { JSONArray(File(file.parentFile, file.name + ".bak").readText()) }.getOrNull()
+        if (fromBackup == null) {
+            damaged += file.name
+            return null
+        }
+        recovered += file.name
+        return fromBackup
+    }
+
+    private fun readObject(file: File): JSONObject? {
+        val text = readText(file)
+        if (text != null) runCatching { return JSONObject(text) }
+        if (!file.exists()) return null
+        val fromBackup = runCatching { JSONObject(File(file.parentFile, file.name + ".bak").readText()) }.getOrNull()
+        if (fromBackup == null) {
+            damaged += file.name
+            return null
+        }
+        recovered += file.name
+        return fromBackup
+    }
+
+    /** Whether the file on disk is readable JSON, so a copy of it is worth keeping as the `.bak`. */
+    private fun parses(file: File): Boolean {
+        val text = readText(file) ?: return false
+        if (runCatching { JSONArray(text) }.isSuccess) return true
+        return runCatching { JSONObject(text) }.isSuccess
+    }
+
+    /**
      * Writes the whole file in one step, and says whether it worked.
      *
      * The text goes to `<name>.tmp`, is flushed to the disk, and only then replaces the file with a
      * rename — so a process that dies half way leaves the old file whole instead of a half-written
-     * one. The file being replaced is copied to `<name>.bak` first, which is the only copy that
-     * survives a file damaged by something the app cannot see.
+     * one.
+     *
+     * The file being replaced is copied to `<name>.bak` first, through a temp of its own and
+     * flushed to the disk like the real write, and only when it parses: copying a damaged file over
+     * the last good `.bak` would destroy the only copy in the one moment it is needed.
      *
      * Returns false when nothing was written. A caller that ignores it is claiming a save that did
      * not happen, and for an invoice that is a document the salesman thinks he has and does not.
      */
     private fun writeText(file: File, text: String): Boolean {
+        // Writing over a file that cannot be read and has no readable backup is how the data are lost.
+        if (file.name in damaged) return false
         val temp = File(file.parentFile, file.name + ".tmp")
         val backup = File(file.parentFile, file.name + ".bak")
         val backupTemp = File(file.parentFile, file.name + ".bak.tmp")
         return try {
-            FileOutputStream(temp).use { output ->
-                output.write(text.toByteArray(Charsets.UTF_8))
-                output.flush()
-                output.fd.sync()
-            }
-            // The copy of the file being replaced goes in whole too, so a half copy never sits
-            // there looking like a backup.
-            if (file.exists()) {
-                file.copyTo(backupTemp, overwrite = true)
+            writeBytes(temp, text.toByteArray(Charsets.UTF_8))
+            if (file.exists() && parses(file)) {
+                writeBytes(backupTemp, file.readBytes())
                 if (!backupTemp.renameTo(backup)) error("the previous file could not be kept")
             }
             // rename is atomic on the phone's filesystem; if it fails, nothing is claimed as saved.
@@ -327,6 +375,15 @@ class Store(private val dir: File) {
             temp.delete()
             backupTemp.delete()
             false
+        }
+    }
+
+    /** The bytes on the disk, not just in a buffer, before anything claims they are saved. */
+    private fun writeBytes(file: File, bytes: ByteArray) {
+        FileOutputStream(file).use { output ->
+            output.write(bytes)
+            output.flush()
+            output.fd.sync()
         }
     }
 

@@ -100,4 +100,47 @@ class StoreWriteTest {
         val inBackup = JSONArray(backup.readText())
         assertEquals("the backup holds the one-invoice file from before the second save", 1, inBackup.length())
     }
+
+    @Test
+    fun aDamagedFileComesBackFromItsBackupAndSaysSo() {
+        val store = Store(dir)
+        store.saveInvoice(Invoice(number = 1, customer = Customer("زبون")))
+        store.saveInvoice(Invoice(number = 2))
+        assertEquals(1, JSONArray(File(dir, "invoices.json.bak").readText()).length())
+        File(dir, "invoices.json").writeText("{ this is not json")
+
+        val reopened = Store(dir)
+        val loaded = reopened.loadInvoices()
+
+        assertEquals("the data comes back from the copy kept before the last write", 1, loaded.size)
+        assertEquals("زبون", loaded.first().customer.name)
+        assertTrue(reopened.recoveredFiles().contains("invoices.json"))
+    }
+
+    @Test
+    fun aDamagedFileWithNoBackupIsNeverWrittenOver() {
+        val empty = File(dir, "no-backup").apply { mkdirs() }
+        File(empty, "invoices.json").writeText("{ this is not json")
+        val store = Store(empty)
+
+        assertEquals(0, store.loadInvoices().size)
+        assertTrue(store.damagedFiles().contains("invoices.json"))
+        assertNull("a save must refuse rather than write over a file it cannot read", store.saveInvoice(Invoice(number = 3)))
+        assertEquals("{ this is not json", File(empty, "invoices.json").readText())
+    }
+
+    @Test
+    fun aGoodBackupSurvivesWhenTheFileItProtectsIsDamaged() {
+        val damagedDir = File(dir, "damaged").apply { mkdirs() }
+        File(damagedDir, "notes.json.bak").writeText(JSONArray(listOf("سليمة")).toString())
+        File(damagedDir, "notes.json").writeText("{{{")
+        val store = Store(damagedDir)
+        assertEquals(listOf("سليمة"), store.loadNotes())
+        val goodBackup = File(damagedDir, "notes.json.bak").readText()
+
+        assertTrue(store.saveNotes(listOf("جديدة")))
+
+        assertEquals("the copy of a damaged file must not replace the good one", goodBackup, File(damagedDir, "notes.json.bak").readText())
+        assertEquals(listOf("جديدة"), store.loadNotes())
+    }
 }
