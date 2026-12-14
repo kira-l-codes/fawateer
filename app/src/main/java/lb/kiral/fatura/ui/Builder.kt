@@ -109,7 +109,10 @@ fun BuilderScreen(
                 }
                 Spacer(Modifier.height(Dimens.cardGap))
 
-                if (draft.items.isEmpty()) {
+                // An invoice with no line that says anything yet is "empty": the default draft holds
+                // one blank line, so counting items is not the test.
+                val nothingToBill = draft.items.none { it.name.isNotBlank() || it.unitPrice > 0.0 }
+                if (nothingToBill) {
                     // The one control the app cannot hide: an empty invoice shows, without scrolling,
                     // how to put a line into it.
                     FaturaCard {

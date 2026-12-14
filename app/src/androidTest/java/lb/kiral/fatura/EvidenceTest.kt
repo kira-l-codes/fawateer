@@ -130,7 +130,8 @@ class EvidenceTest {
         step("1-builder", "رقم الفاتورة")
 
         step("1b-builder-two-items", "اسم الصنف") {
-            tap("إضافة صنف")
+            // An empty invoice offers "إضافة أول صنف"; once it has a line the control is "إضافة صنف".
+            if (onScreen("إضافة أول صنف")) tap("إضافة أول صنف") else tap("إضافة صنف")
             tap("إضافة صنف")
             rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput("زيت زيتون بكر 1 لتر")
             rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput("أرز بسمتي 5 كغ")
