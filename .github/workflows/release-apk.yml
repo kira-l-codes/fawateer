@@ -85,9 +85,14 @@ jobs:
         run: |
           set -euo pipefail
           cp app/build/outputs/apk/release/app-release.apk "fawateer-${GITHUB_REF_NAME}.apk"
-          gh release create "$GITHUB_REF_NAME" "fawateer-${GITHUB_REF_NAME}.apk" \
-            --title "فاتورتي $GITHUB_REF_NAME" \
-            --notes "Signed release build. Install over the previous version; data on the phone is kept."
+          # The release may already exist for this tag (drafted on the web); the APK is the part
+          # this workflow owns, so it is attached whether the release was made here or not.
+          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" \
+              --title "فاتورتي $GITHUB_REF_NAME" \
+              --notes "Signed release build. Install over the previous version; data on the phone is kept."
+          fi
+          gh release upload "$GITHUB_REF_NAME" "fawateer-${GITHUB_REF_NAME}.apk" --clobber
 
       - uses: actions/upload-artifact@v4
         with:
