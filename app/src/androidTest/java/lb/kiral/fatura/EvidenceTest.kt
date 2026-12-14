@@ -497,6 +497,46 @@ class EvidenceTest {
     }
 
     /**
+     * The same sheet on a short phone with the keyboard up. The question this answers: with the keys
+     * covering half the screen, can a person still reach الوحدة and its chips by scrolling, or is the
+     * unit out of reach while typing.
+     */
+    @Test
+    fun sweepProductSheetShortWithKeyboard() {
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        try {
+            readShell(ui, "wm size 720x1280")
+            readShell(ui, "wm density 320")
+            Thread.sleep(2000)
+            rule.waitForIdle()
+            relaunch()
+            toList()
+            tapDesc("المنتجات")
+            tapDesc("منتج جديد")
+            assertTrue("the sheet opened on the short screen", onScreen("أضف المنتج"))
+
+            val fields = rule.onAllNodes(hasSetTextAction())
+            fields[1].performTextInput("دهان أبيض 20 لتر")
+            rule.waitForIdle()
+            fields[2].performTextInput("35")
+            rule.waitForIdle()
+            capture("products-7-sheet-short")
+
+            // Scroll inside the sheet with the keyboard still up: the unit and its chips have to come
+            // back into reach, and the save button has to stay put.
+            runCatching { rule.onAllNodesWithText("الوحدة").onFirst().performScrollTo() }
+            rule.waitForIdle()
+            capture("products-8-sheet-short-scrolled")
+        } finally {
+            Espresso.closeSoftKeyboard()
+            readShell(ui, "wm size reset")
+            readShell(ui, "wm density reset")
+            Thread.sleep(1500)
+            rule.waitForIdle()
+        }
+    }
+
+    /**
      * The bottom bar at three widths, with the list behind it. The centre action is judged against
      * the screen edge here, not against the items beside it, and the widths cover a small phone, an
      * ordinary one and the widest the app is likely to meet. The display is put back afterwards.
