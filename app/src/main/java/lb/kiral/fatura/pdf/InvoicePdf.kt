@@ -79,10 +79,6 @@ object InvoicePdf {
         return lines
     }
 
-    /** "فاتورة رقم 0042" with the number kept in its own direction, so the space never collapses. */
-    private fun titleLine(invoice: Invoice): String =
-        invoice.type.title + " رقم " + ltr(invoice.number.toString().padStart(4, '0'))
-
     private fun drawLogo(canvas: Canvas, settings: Settings, left: Float, top: Float, size: Float) {
         if (settings.logoPath.isBlank()) return
         val bitmap = runCatching { BitmapFactory.decodeFile(settings.logoPath) }.getOrNull() ?: return
@@ -101,17 +97,55 @@ object InvoicePdf {
         val canvas = page.canvas
         canvas.drawColor(Color.WHITE)
 
+        // The ink band prints the document's own word, exactly as the sheet on the phone does.
+        val bandTop = margin - 14f
+        canvas.drawRoundRect(RectF(left, bandTop, right, bandTop + 34f), 8f, 8f, Paint().apply { color = NAVY })
+        val bandPaint = paint(16f, Color.WHITE, true)
+        bandPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText(invoice.type.title, left + (right - left) / 2f, bandTop + 23f, bandPaint)
+
+        var y = bandTop + 52f
         val business = settings.businessName.ifBlank { invoice.type.title }
-        text(canvas, business, right, margin + 16f, paint(17f, NAVY, true), true)
+        text(canvas, business, right, y + 2f, paint(15f, NAVY, true), true)
         if (settings.phone.isNotBlank()) {
-            text(canvas, settings.phone, right, margin + 32f, paint(10f, MUTED), true)
+            // One line, always: the type shrinks until the number fits instead of splitting it.
+            val phonePaint = paint(9.5f, MUTED)
+            var phoneSize = 9.5f
+            while (phonePaint.measureText(settings.phone) > 150f && phoneSize > 6f) {
+                phoneSize -= 0.25f
+                phonePaint.textSize = phoneSize
+            }
+            text(canvas, settings.phone, right, y + 17f, phonePaint, true)
         }
-        drawLogo(canvas, settings, left, margin, 52f)
+        drawLogo(canvas, settings, left, y - 10f, 46f)
 
-        text(canvas, titleLine(invoice), left, margin + 74f, paint(12f, NAVY, true), false)
-        text(canvas, formatDate(invoice.date), left, margin + 90f, paint(10f, MUTED), false)
+        // Details table on the left, with the same total the sheet adds up below.
+        val tableWidth = 196f
+        val tableTop = y - 12f
+        val rowHeight = 16f
+        canvas.drawRoundRect(
+            RectF(left, tableTop, left + tableWidth, tableTop + rowHeight * 3),
+            6f, 6f,
+            Paint().apply { style = Paint.Style.STROKE; strokeWidth = 0.8f; color = LINE }
+        )
+        val labelPaint = paint(8.5f, MUTED)
+        val valuePaint = paint(9f, NAVY)
+        val details = listOf(
+            invoice.type.numberLabel to invoice.number.toString().padStart(4, '0'),
+            "التاريخ" to formatDate(invoice.date),
+            "المبلغ المستحق" to formatMoney(invoice.total, invoice.money)
+        )
+        details.forEachIndexed { index, detail ->
+            val rowY = tableTop + rowHeight * index + 11f
+            text(canvas, detail.first, left + tableWidth - 6f, rowY, labelPaint, true)
+            text(canvas, detail.second, left + 6f, rowY, valuePaint, false)
+            if (index < details.size - 1) {
+                val lineY = tableTop + rowHeight * (index + 1)
+                canvas.drawLine(left, lineY, left + tableWidth, lineY, paint(0.5f, LINE))
+            }
+        }
 
-        var y = margin + 104f
+        y = tableTop + rowHeight * 3 + 16f
         val divider = paint(1f, LINE)
         canvas.drawLine(left, y, right, y, divider)
         y += 18f
@@ -192,13 +226,25 @@ object InvoicePdf {
         canvas.drawColor(Color.WHITE)
 
         var y = margin + 12f
+        // The same band, at the width of the roll.
+        canvas.drawRect(RectF(left, y - 10f, right, y + 6f), Paint().apply { color = NAVY })
+        val bandPaint = paint(9f, Color.WHITE, true)
+        bandPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText(invoice.type.title, left + usable / 2f, y + 2f, bandPaint)
+        y += 22f
         val business = settings.businessName.ifBlank { invoice.type.title }
         wrap(business, paint(12f, NAVY, true), usable).forEach { line ->
             text(canvas, line, right, y, paint(12f, NAVY, true), true)
             y += 15f
         }
         if (settings.phone.isNotBlank()) {
-            text(canvas, settings.phone, right, y, paint(9f, MUTED), true)
+            val phonePaint = paint(9f, MUTED)
+            var phoneSize = 9f
+            while (phonePaint.measureText(settings.phone) > usable && phoneSize > 6f) {
+                phoneSize -= 0.25f
+                phonePaint.textSize = phoneSize
+            }
+            text(canvas, settings.phone, right, y, phonePaint, true)
             y += 12f
         }
         drawLogo(canvas, settings, left, y, 36f)
@@ -206,9 +252,15 @@ object InvoicePdf {
         canvas.drawLine(left, y, right, y, paint(0.8f, LINE))
         y += 14f
 
-        text(canvas, titleLine(invoice), right, y, paint(10f, NAVY, true), true)
-        y += 13f
+        text(
+            canvas,
+            invoice.type.numberLabel + " " + ltr(invoice.number.toString().padStart(4, '0')),
+            right, y, paint(9.5f, NAVY, true), true
+        )
+        y += 12f
         text(canvas, formatDate(invoice.date), right, y, paint(9f, MUTED), true)
+        y += 12f
+        text(canvas, "المبلغ المستحق " + formatMoney(invoice.total, invoice.money), right, y, paint(9f, MUTED), true)
         y += 13f
         text(canvas, invoice.customer.name.ifBlank { "بلا زبون" }, right, y, paint(10f, NAVY), true)
         y += 14f
