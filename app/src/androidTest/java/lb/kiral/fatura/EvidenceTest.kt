@@ -383,6 +383,23 @@ class EvidenceTest {
             val head = file.inputStream().use { input -> ByteArray(5).also { input.read(it) } }
             assertTrue("$label starts with a PDF header", String(head) == "%PDF-")
         }
+
+        // A sheet where one line describes itself and the next does not, at both paper sizes, so the
+        // page can be opened and looked at: the empty line must draw nothing at all, no stray line
+        // and no gap, in either the table style or the wrapped one.
+        val mixed = invoice.copy(
+            items = listOf(
+                LineItem("دهان بلاستيك أبيض 20 لتر", 2, 35.0, "دهان مائي للجدران الداخلية · علبة"),
+                LineItem("رول دهان 25 سم", 1, 4.0),
+                LineItem("فرشاة 4 إنش", 2, 2.5, "قطعة")
+            )
+        )
+        listOf("mixed-a4" to PaperSize.A4, "mixed-80mm" to PaperSize.RECEIPT_80).forEach { (label, size) ->
+            val file = PdfActions.write(context, mixed, settings, size)
+            File(evidenceDir(), "invoice-$label.pdf").writeBytes(file.readBytes())
+            val head = file.inputStream().use { input -> ByteArray(5).also { input.read(it) } }
+            assertTrue("$label starts with a PDF header", String(head) == "%PDF-")
+        }
     }
 
     /**
