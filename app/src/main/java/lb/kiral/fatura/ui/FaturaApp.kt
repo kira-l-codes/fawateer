@@ -534,9 +534,12 @@ fun FaturaApp(store: Store, filesDir: File) {
                         name = product.name,
                         qty = 1,
                         unitPrice = product.price,
-                        // The product's own description fills the line's description. A product that
-                        // has none keeps doing what it always did: its unit goes there instead.
-                        desc = product.desc.ifBlank { product.unit }
+                        // The line carries what the customer needs to read: the product's description
+                        // first, then the unit it is sold by. Either one alone is fine, and a product
+                        // with neither leaves the line's description empty.
+                        desc = listOf(product.desc.trim(), product.unit.trim())
+                            .filter { it.isNotEmpty() }
+                            .joinToString(" · ")
                     )
                 )
                 productsFromBuilder = false
