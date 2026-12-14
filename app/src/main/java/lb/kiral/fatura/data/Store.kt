@@ -6,6 +6,9 @@ import lb.kiral.fatura.Invoice
 import lb.kiral.fatura.LineItem
 import lb.kiral.fatura.Money
 import lb.kiral.fatura.PaperSize
+import lb.kiral.fatura.DEFAULT_TERMS
+import lb.kiral.fatura.SheetStyle
+import lb.kiral.fatura.SheetTemplate
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -66,6 +69,7 @@ class Store(private val dir: File) {
         put("discount", invoice.discount)
         put("note", invoice.note)
         put("date", invoice.date)
+        put("paid", invoice.paid)
         val items = JSONArray()
         invoice.items.forEach { item ->
             items.put(
@@ -73,6 +77,7 @@ class Store(private val dir: File) {
                     .put("name", item.name)
                     .put("qty", item.qty)
                     .put("unitPrice", item.unitPrice)
+                    .put("desc", item.desc)
             )
         }
         put("items", items)
@@ -85,7 +90,8 @@ class Store(private val dir: File) {
             LineItem(
                 name = item.optString("name"),
                 qty = item.optInt("qty", 1),
-                unitPrice = item.optDouble("unitPrice", 0.0)
+                unitPrice = item.optDouble("unitPrice", 0.0),
+                desc = item.optString("desc", "")
             )
         }
         return Invoice(
@@ -97,7 +103,8 @@ class Store(private val dir: File) {
             items = items,
             discount = json.optDouble("discount", 0.0),
             note = json.optString("note"),
-            date = json.optLong("date", System.currentTimeMillis())
+            date = json.optLong("date", System.currentTimeMillis()),
+            paid = json.optDouble("paid", 0.0)
         )
     }
 
@@ -165,11 +172,14 @@ class Store(private val dir: File) {
             Settings(
                 businessName = json.optString("businessName", ""),
                 phone = json.optString("phone", ""),
+                address = json.optString("address", ""),
                 logoPath = json.optString("logoPath", ""),
                 defaultMoney = runCatching { Money.valueOf(json.optString("defaultMoney")) }.getOrDefault(Money.USD),
                 paper = runCatching { PaperSize.valueOf(json.optString("paper")) }.getOrDefault(PaperSize.A4),
                 nextNumbers = numbers,
-                skippedVersion = json.optString("skippedVersion", "")
+                skippedVersion = json.optString("skippedVersion", ""),
+                termsText = json.optString("termsText", DEFAULT_TERMS),
+                sheet = sheetFrom(json.optJSONObject("sheet"))
             )
         }.getOrDefault(Settings())
     }
@@ -180,12 +190,50 @@ class Store(private val dir: File) {
         val json = JSONObject()
             .put("businessName", settings.businessName)
             .put("phone", settings.phone)
+            .put("address", settings.address)
             .put("logoPath", settings.logoPath)
             .put("defaultMoney", settings.defaultMoney.name)
             .put("paper", settings.paper.name)
             .put("nextNumbers", numbers)
             .put("skippedVersion", settings.skippedVersion)
+            .put("termsText", settings.termsText)
+            .put("sheet", sheetTo(settings.sheet))
         writeText(settingsFile, json.toString())
+    }
+
+    /**
+     * The sheet choice is stored one key per switch, so a file written by an older version still
+     * loads: anything missing keeps the template's own default.
+     */
+    private fun sheetTo(style: SheetStyle): JSONObject = JSONObject()
+        .put("template", style.template.name)
+        .put("band", style.band)
+        .put("bandColor", style.bandColor)
+        .put("logo", style.logo)
+        .put("address", style.address)
+        .put("amountBox", style.amountBox)
+        .put("ruled", style.ruled)
+        .put("paidRows", style.paidRows)
+        .put("signature", style.signature)
+        .put("terms", style.terms)
+
+    private fun sheetFrom(json: JSONObject?): SheetStyle {
+        if (json == null) return SheetStyle()
+        val template = runCatching { SheetTemplate.valueOf(json.optString("template")) }
+            .getOrDefault(SheetTemplate.CLASSIC)
+        val base = SheetStyle.of(template)
+        return base.copy(
+            template = template,
+            band = json.optBoolean("band", base.band),
+            bandColor = json.optLong("bandColor", base.bandColor),
+            logo = json.optBoolean("logo", base.logo),
+            address = json.optBoolean("address", base.address),
+            amountBox = json.optBoolean("amountBox", base.amountBox),
+            ruled = json.optBoolean("ruled", base.ruled),
+            paidRows = json.optBoolean("paidRows", base.paidRows),
+            signature = json.optBoolean("signature", base.signature),
+            terms = json.optBoolean("terms", base.terms)
+        )
     }
 
     /** The next number for a document type, so invoices, quotes and receipts never share a sequence. */
@@ -213,10 +261,16 @@ class Store(private val dir: File) {
 data class Settings(
     val businessName: String = "",
     val phone: String = "",
+    /** Free text, one line per line on the sheet: street, town, anything he wants printed. */
+    val address: String = "",
     val logoPath: String = "",
     val defaultMoney: Money = Money.USD,
     val paper: PaperSize = PaperSize.A4,
     val nextNumbers: Map<DocType, Int> = DocType.entries.associateWith { 1 },
     /** A version the user skipped, so the update card does not ask again for it. */
-    val skippedVersion: String = ""
+    val skippedVersion: String = "",
+    /** The closing line printed on every sheet, editable in the settings. */
+    val termsText: String = DEFAULT_TERMS,
+    /** Which sheet template, and every switch on it. */
+    val sheet: SheetStyle = SheetStyle()
 )
