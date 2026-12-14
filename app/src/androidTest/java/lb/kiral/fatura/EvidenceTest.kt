@@ -200,6 +200,15 @@ class EvidenceTest {
         // would land on the invoices list and every capture after it would show the wrong screen.
         rule.waitForIdle()
 
+        // The design's builder capture shows the top of a filled invoice, so the form goes back to the
+        // top once the customer is on it, before anything is captured.
+        step("1d-builder-filled", "رقم الفاتورة") {
+            runCatching { rule.onAllNodesWithText("رقم الفاتورة").onFirst().performScrollTo() }
+            Thread.sleep(600)
+        }
+
+
+
         step("4-preview-a4", "مشاركة PDF") {
             runCatching { rule.onAllNodesWithText("معاينة الفاتورة").onFirst().performScrollTo() }
             Thread.sleep(400)

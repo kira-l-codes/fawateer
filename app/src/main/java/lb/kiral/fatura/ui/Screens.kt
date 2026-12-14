@@ -692,7 +692,7 @@ fun SettingsScreen(
                         LogoCircle(settings.logoPath, onClick = onPickLogo)
                         Spacer(Modifier.height(12.dp))
                         SmallOutlineButton(
-                            text = if (settings.logoPath.isBlank()) "اختيار الشعار" else "تغيير الشعار",
+                            text = "تغيير الشعار",
                             onClick = onPickLogo,
                             icon = Icons.Outlined.PhotoCamera
                         )
