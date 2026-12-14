@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import lb.kiral.fatura.DocType
@@ -416,10 +417,14 @@ private fun Stepper(qty: Int, onQty: (Int) -> Unit) {
 private fun InvoiceDateDialog(initial: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
     val state = rememberDatePickerState(initialSelectedDateMillis = initial)
     val base = LocalConfiguration.current
+    val context = LocalContext.current
     val arabic = remember(base) {
         // Arabic wording with Latin digits, so a day reads "20" here and on the printed sheet.
         Configuration(base).apply { setLocales(LocaleList.forLanguageTags("ar-u-nu-latn")) }
     }
+    // The dialog runs on its own window, so its own context has to carry the Arabic configuration:
+    // the calendar's "Select date", month name and weekday letters come from that context's resources.
+    val arabicContext = remember(context, arabic) { context.createConfigurationContext(arabic) }
     CompositionLocalProvider(LocalConfiguration provides arabic) {
         DatePickerDialog(
             onDismissRequest = onDismiss,
@@ -436,6 +441,10 @@ private fun InvoiceDateDialog(initial: Long, onPick: (Long) -> Unit, onDismiss: 
                 }
             }
         ) {
+            CompositionLocalProvider(
+                LocalConfiguration provides arabic,
+                LocalContext provides arabicContext
+            ) {
             DatePicker(
                 state = state,
                 showModeToggle = false,
@@ -451,6 +460,7 @@ private fun InvoiceDateDialog(initial: Long, onPick: (Long) -> Unit, onDismiss: 
                     todayContentColor = Navy
                 )
             )
+            }
         }
     }
 }
