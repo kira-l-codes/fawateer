@@ -4,7 +4,13 @@ on:
   push:
     tags:
       - "v*"
+  # The normal way to ship: run this by hand with the version to build. Nothing is visible on the
+  # releases page until the APK is built, uploaded and verified.
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version to build and publish, e.g. v0.6.6"
+        required: true
 
 permissions:
   contents: write
@@ -61,6 +67,15 @@ jobs:
           chmod 600 "$RUNNER_TEMP/keys/keystore.properties"
           echo "FAWATEER_KEYSTORE_PROPERTIES=$RUNNER_TEMP/keys/keystore.properties" >> "$GITHUB_ENV"
 
+      - name: Resolve the version
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "TAG=${{ inputs.tag }}" >> "$GITHUB_ENV"
+          else
+            echo "TAG=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+          fi
+
       - name: Unit tests
         run: gradle :app:testDebugUnitTest --console=plain --stacktrace
 
@@ -78,21 +93,38 @@ jobs:
           echo "### Release APK" >> "$GITHUB_STEP_SUMMARY"
           echo "app-release.apk ($(du -h "$APK" | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
 
+      # The order matters more than the speed. The release is created as a DRAFT, the APK is attached
+      # to it, and only then is it published. A published release with no APK is worse than a late
+      # one: the user can open it and find nothing to install.
       - name: Publish the release
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          cp app/build/outputs/apk/release/app-release.apk "fawateer-${GITHUB_REF_NAME}.apk"
-          # The release may already exist for this tag (drafted on the web); the APK is the part
-          # this workflow owns, so it is attached whether the release was made here or not.
-          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release create "$GITHUB_REF_NAME" \
-              --title "فاتورتي $GITHUB_REF_NAME" \
+          cp app/build/outputs/apk/release/app-release.apk "fawateer-${TAG}.apk"
+          gh api "repos/${GITHUB_REPOSITORY}/git/refs" \
+            -f ref="refs/tags/${TAG}" -f sha="$(git rev-parse HEAD)" > /dev/null 2>&1 || true
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --draft
+          else
+            gh release create "$TAG" --draft \
+              --title "فاتورتي $TAG" \
               --notes "Signed release build. Install over the previous version; data on the phone is kept."
           fi
-          gh release upload "$GITHUB_REF_NAME" "fawateer-${GITHUB_REF_NAME}.apk" --clobber
+          gh release upload "$TAG" "fawateer-${TAG}.apk" --clobber
+          # Only now does it become visible.
+          gh release edit "$TAG" --draft=false
+
+      # A failed build leaves nothing behind: no tag, no empty release for the user to open.
+      - name: Leave nothing behind when the build fails
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${{ env.TAG }}"
+          [ -n "$TAG" ] || exit 0
+          gh release delete "$TAG" --yes --cleanup-tag || true
 
       - uses: actions/upload-artifact@v4
         with:
