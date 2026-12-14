@@ -13,6 +13,7 @@ import lb.kiral.fatura.SheetTemplate
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
 
 /**
@@ -27,6 +28,16 @@ class Store(private val dir: File) {
     private val productsFile = File(dir, "products.json")
     private val settingsFile = File(dir, "settings.json")
 
+    /** Files read from their `.bak` this run, so the screen can say the data came back from a copy. */
+    private val recovered = mutableSetOf<String>()
+
+    /** Files that exist but neither they nor their `.bak` can be read: writing over them loses data. */
+    private val damaged = mutableSetOf<String>()
+
+    fun recoveredFiles(): Set<String> = recovered.toSet()
+
+    fun damagedFiles(): Set<String> = damaged.toSet()
+
     init {
         if (!dir.exists()) dir.mkdirs()
     }
@@ -34,25 +45,23 @@ class Store(private val dir: File) {
     // ---------------------------------------------------------------- invoices
 
     fun loadInvoices(): List<Invoice> {
-        val raw = readText(invoicesFile) ?: return emptyList()
+        val array = readArray(invoicesFile) ?: return emptyList()
         return runCatching {
-            val array = JSONArray(raw)
             (0 until array.length()).map { invoiceFrom(array.getJSONObject(it)) }
         }.getOrDefault(emptyList())
     }
 
-    fun saveInvoice(invoice: Invoice): Invoice {
+    fun saveInvoice(invoice: Invoice): Invoice? {
         val stored = if (invoice.id.isBlank()) invoice.copy(id = UUID.randomUUID().toString()) else invoice
         val all = loadInvoices().toMutableList()
         val index = all.indexOfFirst { it.id == stored.id }
         if (index >= 0) all[index] = stored else all.add(0, stored)
-        writeText(invoicesFile, invoicesToJson(all))
-        return stored
+        return if (writeText(invoicesFile, invoicesToJson(all))) stored else null
     }
 
-    fun deleteInvoice(id: String) {
+    fun deleteInvoice(id: String): Boolean {
         val all = loadInvoices().filterNot { it.id == id }
-        writeText(invoicesFile, invoicesToJson(all))
+        return writeText(invoicesFile, invoicesToJson(all))
     }
 
     private fun invoicesToJson(invoices: List<Invoice>): String {
@@ -113,9 +122,8 @@ class Store(private val dir: File) {
     // --------------------------------------------------------------- customers
 
     fun loadCustomers(): List<Customer> {
-        val raw = readText(customersFile) ?: return emptyList()
+        val array = readArray(customersFile) ?: return emptyList()
         return runCatching {
-            val array = JSONArray(raw)
             (0 until array.length()).map { index ->
                 val json = array.getJSONObject(index)
                 Customer(json.optString("name"), json.optString("phone"))
@@ -123,28 +131,27 @@ class Store(private val dir: File) {
         }.getOrDefault(emptyList())
     }
 
-    fun saveCustomer(customer: Customer) {
+    fun saveCustomer(customer: Customer): Boolean {
         val all = loadCustomers().toMutableList()
         val index = all.indexOfFirst { it.name == customer.name && it.phone == customer.phone }
         if (index >= 0) all[index] = customer else all.add(0, customer)
         val array = JSONArray()
         all.forEach { array.put(JSONObject().put("name", it.name).put("phone", it.phone)) }
-        writeText(customersFile, array.toString())
+        return writeText(customersFile, array.toString())
     }
 
-    fun deleteCustomer(customer: Customer) {
+    fun deleteCustomer(customer: Customer): Boolean {
         val all = loadCustomers().filterNot { it.name == customer.name && it.phone == customer.phone }
         val array = JSONArray()
         all.forEach { array.put(JSONObject().put("name", it.name).put("phone", it.phone)) }
-        writeText(customersFile, array.toString())
+        return writeText(customersFile, array.toString())
     }
 
     // ---------------------------------------------------------------- products
 
     fun loadProducts(): List<Product> {
-        val raw = readText(productsFile) ?: return emptyList()
+        val array = readArray(productsFile) ?: return emptyList()
         return runCatching {
-            val array = JSONArray(raw)
             (0 until array.length()).map { index ->
                 val json = array.getJSONObject(index)
                 Product(
@@ -157,22 +164,20 @@ class Store(private val dir: File) {
         }.getOrDefault(emptyList())
     }
 
-    /** Saves a product, replacing the one it came from when there is one. Returns the whole catalog. */
-    fun saveProduct(product: Product, replacing: Product? = null): List<Product> {
+    /** Saves a product, replacing the one it came from when there is one. Returns the whole catalog, or null when nothing was written. */
+    fun saveProduct(product: Product, replacing: Product? = null): List<Product>? {
         val all = loadProducts().toMutableList()
         val index = if (replacing == null) -1 else all.indexOfFirst { it.name == replacing.name && it.unit == replacing.unit }
         if (index >= 0) all[index] = product else all.add(0, product)
-        writeProducts(all)
-        return all
+        return if (writeText(productsFile, productsToJson(all))) all else null
     }
 
-    fun deleteProduct(product: Product): List<Product> {
+    fun deleteProduct(product: Product): List<Product>? {
         val all = loadProducts().filterNot { it.name == product.name && it.unit == product.unit }
-        writeProducts(all)
-        return all
+        return if (writeText(productsFile, productsToJson(all))) all else null
     }
 
-    private fun writeProducts(products: List<Product>) {
+    private fun productsToJson(products: List<Product>): String {
         val array = JSONArray()
         products.forEach { product ->
             array.put(
@@ -183,37 +188,38 @@ class Store(private val dir: File) {
                     .put("money", product.money.name)
             )
         }
-        writeText(productsFile, array.toString())
+        return array.toString()
     }
 
     // ------------------------------------------------------------------- notes
 
     /** Seeded with sensible Arabic defaults the first time the app runs; he can change them all. */
     fun loadNotes(): List<String> {
-        val raw = readText(notesFile)
-        if (raw == null) {
+        val array = readArray(notesFile)
+        if (array == null) {
+            // A file that is there but cannot be read is not an empty list: seeding over it would
+            // throw away whatever the salesman wrote, and the .bak is what he would get back.
+            if (notesFile.exists()) return DEFAULT_NOTES
             val seeded = DEFAULT_NOTES
             saveNotes(seeded)
             return seeded
         }
         return runCatching {
-            val array = JSONArray(raw)
             (0 until array.length()).map { array.getString(it) }
         }.getOrDefault(DEFAULT_NOTES)
     }
 
-    fun saveNotes(notes: List<String>) {
+    fun saveNotes(notes: List<String>): Boolean {
         val array = JSONArray()
         notes.forEach { array.put(it) }
-        writeText(notesFile, array.toString())
+        return writeText(notesFile, array.toString())
     }
 
     // ---------------------------------------------------------------- settings
 
     fun loadSettings(): Settings {
-        val raw = readText(settingsFile) ?: return Settings()
+        val json = readObject(settingsFile) ?: return Settings()
         return runCatching {
-            val json = JSONObject(raw)
             val numbers = mutableMapOf<DocType, Int>()
             DocType.entries.forEach { type ->
                 numbers[type] = json.optJSONObject("nextNumbers")?.optInt(type.name, 1) ?: 1
@@ -234,7 +240,7 @@ class Store(private val dir: File) {
         }.getOrDefault(Settings())
     }
 
-    fun saveSettings(settings: Settings) {
+    fun saveSettings(settings: Settings): Boolean {
         val numbers = JSONObject()
         settings.nextNumbers.forEach { (type, value) -> numbers.put(type.name, value) }
         val json = JSONObject()
@@ -249,7 +255,7 @@ class Store(private val dir: File) {
             .put("termsText", settings.termsText)
             .put("soundOn", settings.soundOn)
             .put("sheet", sheetTo(settings.sheet))
-        writeText(settingsFile, json.toString())
+        return writeText(settingsFile, json.toString())
     }
 
     /**
@@ -295,8 +301,90 @@ class Store(private val dir: File) {
     private fun readText(file: File): String? =
         if (file.exists()) runCatching { file.readText() }.getOrNull() else null
 
-    private fun writeText(file: File, text: String) {
-        runCatching { file.writeText(text) }
+    /**
+     * A data file, and the copy of it when the file itself cannot be read.
+     *
+     * A file that is there and does not parse is not an empty list. Reading it as one is how a
+     * damaged file becomes "no invoices" on the screen, and then the next save writes a one-invoice
+     * list over it. So: the file first, then its `.bak`; and when neither parses the file is
+     * remembered as damaged, and every write to it is refused until the app is restarted.
+     */
+    private fun readArray(file: File): JSONArray? {
+        val text = readText(file)
+        if (text != null) runCatching { return JSONArray(text) }
+        if (!file.exists()) return null
+        val fromBackup = runCatching { JSONArray(File(file.parentFile, file.name + ".bak").readText()) }.getOrNull()
+        if (fromBackup == null) {
+            damaged += file.name
+            return null
+        }
+        recovered += file.name
+        return fromBackup
+    }
+
+    private fun readObject(file: File): JSONObject? {
+        val text = readText(file)
+        if (text != null) runCatching { return JSONObject(text) }
+        if (!file.exists()) return null
+        val fromBackup = runCatching { JSONObject(File(file.parentFile, file.name + ".bak").readText()) }.getOrNull()
+        if (fromBackup == null) {
+            damaged += file.name
+            return null
+        }
+        recovered += file.name
+        return fromBackup
+    }
+
+    /** Whether the file on disk is readable JSON, so a copy of it is worth keeping as the `.bak`. */
+    private fun parses(file: File): Boolean {
+        val text = readText(file) ?: return false
+        if (runCatching { JSONArray(text) }.isSuccess) return true
+        return runCatching { JSONObject(text) }.isSuccess
+    }
+
+    /**
+     * Writes the whole file in one step, and says whether it worked.
+     *
+     * The text goes to `<name>.tmp`, is flushed to the disk, and only then replaces the file with a
+     * rename — so a process that dies half way leaves the old file whole instead of a half-written
+     * one.
+     *
+     * The file being replaced is copied to `<name>.bak` first, through a temp of its own and
+     * flushed to the disk like the real write, and only when it parses: copying a damaged file over
+     * the last good `.bak` would destroy the only copy in the one moment it is needed.
+     *
+     * Returns false when nothing was written. A caller that ignores it is claiming a save that did
+     * not happen, and for an invoice that is a document the salesman thinks he has and does not.
+     */
+    private fun writeText(file: File, text: String): Boolean {
+        // Writing over a file that cannot be read and has no readable backup is how the data are lost.
+        if (file.name in damaged) return false
+        val temp = File(file.parentFile, file.name + ".tmp")
+        val backup = File(file.parentFile, file.name + ".bak")
+        val backupTemp = File(file.parentFile, file.name + ".bak.tmp")
+        return try {
+            writeBytes(temp, text.toByteArray(Charsets.UTF_8))
+            if (file.exists() && parses(file)) {
+                writeBytes(backupTemp, file.readBytes())
+                if (!backupTemp.renameTo(backup)) error("the previous file could not be kept")
+            }
+            // rename is atomic on the phone's filesystem; if it fails, nothing is claimed as saved.
+            if (!temp.renameTo(file)) error("the new file could not be put in place")
+            true
+        } catch (t: Throwable) {
+            temp.delete()
+            backupTemp.delete()
+            false
+        }
+    }
+
+    /** The bytes on the disk, not just in a buffer, before anything claims they are saved. */
+    private fun writeBytes(file: File, bytes: ByteArray) {
+        FileOutputStream(file).use { output ->
+            output.write(bytes)
+            output.flush()
+            output.fd.sync()
+        }
     }
 
     companion object {
