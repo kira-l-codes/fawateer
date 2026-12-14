@@ -111,20 +111,32 @@ fun FaturaApp(store: Store, filesDir: File) {
         }
     }
 
+    var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf(0f) }
+    var updateError by remember { mutableStateOf<String?>(null) }
+    var needsInstallPermission by remember { mutableStateOf(false) }
+    var downloadedApk by remember { mutableStateOf<File?>(null) }
+    val scope = rememberCoroutineScope()
+
     // Leaving the app inside those two seconds is the one case the wait cannot cover, so the draft
-    // is written once more, immediately, when the app goes to the background.
+    // is written once more when the app goes to the background. The write itself goes to the IO
+    // threads like the debounced one: stopping is the moment the system is trying to move on, and
+    // the disk is not the main thread's to wait for.
     val latestDraft by rememberUpdatedState(draft)
     val latestDraftId by rememberUpdatedState(draftId)
+    val latestInvoices by rememberUpdatedState(invoices)
     val lifecycleOwner = LocalContext.current as? androidx.lifecycle.LifecycleOwner
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
                 val candidate = latestDraft
-                if (worthSavingDraft(candidate) && invoices.none { it.id == candidate.id }) {
-                    val saved = store.saveDraft(candidate.copy(id = latestDraftId))
-                    if (saved != null) {
-                        draftId = saved.id
-                        drafts = store.loadDrafts()
+                if (worthSavingDraft(candidate) && latestInvoices.none { it.id == candidate.id }) {
+                    scope.launch {
+                        val saved = withContext(Dispatchers.IO) { store.saveDraft(candidate.copy(id = latestDraftId)) }
+                        if (saved != null) {
+                            draftId = saved.id
+                            drafts = withContext(Dispatchers.IO) { store.loadDrafts() }
+                        }
                     }
                 }
             }
@@ -132,13 +144,6 @@ fun FaturaApp(store: Store, filesDir: File) {
         lifecycleOwner?.lifecycle?.addObserver(observer)
         onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
     }
-
-    var downloading by remember { mutableStateOf(false) }
-    var progress by remember { mutableStateOf(0f) }
-    var updateError by remember { mutableStateOf<String?>(null) }
-    var needsInstallPermission by remember { mutableStateOf(false) }
-    var downloadedApk by remember { mutableStateOf<File?>(null) }
-    val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         val release = withContext(Dispatchers.IO) { UpdateCheck.latest() }
