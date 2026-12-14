@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launcher icon background: the app's own rust, Orange in Theme.kt. -->
+    <color name="ic_launcher_background">#C05621</color>
+</resources>
