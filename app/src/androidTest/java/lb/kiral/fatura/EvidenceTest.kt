@@ -328,8 +328,8 @@ class EvidenceTest {
             listOf(Customer("بقالة الأمل", "+961 70 412 890"))
         ).last()
         val settings = Store(context.filesDir).loadSettings()
-        val a4 = PdfActions.write(context.filesDir, invoice, settings, PaperSize.A4)
-        val receipt = PdfActions.write(context.filesDir, invoice, settings, PaperSize.RECEIPT_80)
+        val a4 = PdfActions.write(context, invoice, settings, PaperSize.A4)
+        val receipt = PdfActions.write(context, invoice, settings, PaperSize.RECEIPT_80)
         listOf("a4" to a4, "80mm" to receipt).forEach { (label, file) ->
             File(evidenceDir(), "invoice-$label.pdf").writeBytes(file.readBytes())
             val head = file.inputStream().use { input -> ByteArray(5).also { input.read(it) } }
