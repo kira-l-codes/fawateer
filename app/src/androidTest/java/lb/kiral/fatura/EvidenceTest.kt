@@ -226,7 +226,7 @@ class EvidenceTest {
         }
 
         // The date row opens a calendar, and the day that is tapped is the day the invoice carries.
-        step("1f-date-picker", "تم") {
+        step("1f-date-picker", "إلغاء") {
             runCatching { rule.onAllNodesWithText("التاريخ").onFirst().performScrollTo() }
             Thread.sleep(300)
             runCatching { rule.onAllNodesWithText("التاريخ").onFirst().performTouchInput { click() } }
@@ -236,9 +236,7 @@ class EvidenceTest {
         // before the cell exists changes nothing and reports nothing.
         repeat(20) { if (!onScreen("20")) Thread.sleep(200) }
         runCatching { rule.onAllNodesWithText("20").onFirst().performTouchInput { click() } }
-        Thread.sleep(700)
-        runCatching { tap("تم") }
-        Thread.sleep(800)
+        Thread.sleep(900)
         // Gated on the date row being there; the day itself is read off the capture, because the row
         // wraps its date in direction marks and an exact text match cannot see it.
         step("1g-date-changed", "التاريخ")
