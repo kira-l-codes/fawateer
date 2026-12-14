@@ -267,9 +267,8 @@ private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize) 
             )
         }
         Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.Top) {
-            // Shop block on the right, the way the Aliphia models print it.
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+        val shopBlock: @Composable (Modifier) -> Unit = { blockModifier ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = blockModifier) {
                 val logo = remember(settings.logoPath) {
                     if (settings.logoPath.isBlank()) null
                     else runCatching { BitmapFactory.decodeFile(settings.logoPath) }.getOrNull()
@@ -332,19 +331,30 @@ private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize) 
                     }
                 }
             }
-            Spacer(Modifier.width(10.dp))
-            Column(
-                modifier = Modifier
-                    // Wide enough for «المبلغ المستحق» in full: a label cut in half reads as a bug.
-                    .width(if (compact) 154.dp else 184.dp)
-                    .border(1.dp, Line, RoundedCornerShape(Dimens.chipRadius))
-            ) {
-                SheetDetailRow(invoice.type.numberLabel, ltr(invoice.number.toString().padStart(4, '0')), compact)
-                Hairline()
-                SheetDetailRow("التاريخ", ltr(formatDate(invoice.date)), compact)
-                Hairline()
-                // The same number as the total below it, on every document.
-                SheetDetailRow("المبلغ المستحق", formatMoneyUi(invoice.total, invoice.money), compact)
+        }
+        val detailTable: @Composable (Modifier) -> Unit = { tableModifier ->
+            Column(modifier = tableModifier.border(1.dp, Line, RoundedCornerShape(Dimens.chipRadius))) {
+                    SheetDetailRow(invoice.type.numberLabel, ltr(invoice.number.toString().padStart(4, '0')), compact)
+                    Hairline()
+                    SheetDetailRow("التاريخ", ltr(formatDate(invoice.date)), compact)
+                    Hairline()
+                    // The same number as the total below it, on every document.
+                    SheetDetailRow("المبلغ المستحق", formatMoneyUi(invoice.total, invoice.money), compact)
+            }
+        }
+        // On the 80mm receipt the shop block and the details table cannot share one line without
+        // cutting the shop's own name or «المبلغ المستحق», so there the table sits under the shop.
+        if (compact) {
+            Column {
+                shopBlock(Modifier.fillMaxWidth())
+                Spacer(Modifier.height(10.dp))
+                detailTable(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(verticalAlignment = Alignment.Top) {
+                shopBlock(Modifier.weight(1f))
+                Spacer(Modifier.width(10.dp))
+                detailTable(Modifier.width(184.dp))
             }
         }
         Spacer(Modifier.height(12.dp))
