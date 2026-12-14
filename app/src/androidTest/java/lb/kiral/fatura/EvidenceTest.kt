@@ -390,44 +390,8 @@ class EvidenceTest {
         assertTrue("the install intent lands on the system installer",
             resolver?.activityInfo?.packageName?.contains("packageinstaller") == true)
 
-        // With the permission granted, the same call the card makes must open the installer. The
-        // installer is another app's window and this process may not survive the hand-off, so frames
-        // are taken in the background, and a marker is written the moment the call returns.
-        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
-        runCatching { ui.executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES allow").close() }
-        Thread.sleep(1500)
-        System.gc()
-        val shooting = java.util.concurrent.atomic.AtomicBoolean(true)
-        val frames = mutableListOf<File>()
-        val shooter = Thread {
-            var n = 0
-            while (shooting.get() && n < 14) {
-                val frame = File(evidenceDir(), "installer-frame-%02d.png".format(n))
-                val shot = runCatching { ui.takeScreenshot() }.getOrNull()
-                if (shot != null) {
-                    runCatching { FileOutputStream(frame).use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } }
-                    synchronized(frames) { frames.add(frame) }
-                }
-                n++
-                Thread.sleep(350)
-            }
-        }
-        shooter.isDaemon = true
-        shooter.start()
-        FileOutputStream(File(evidenceDir(), "installer-step.txt")).use { it.write("calling install\n".toByteArray()) }
-        runCatching { lb.kiral.fatura.update.Updater.install(context, apk) }
-        FileOutputStream(File(evidenceDir(), "installer-step.txt"), true).use { it.write("install returned\n".toByteArray()) }
-        Thread.sleep(1200)
-        runCatching {
-            val focus = readShell(ui, "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'")
-            FileOutputStream(File(evidenceDir(), "update-focus.txt")).use { it.write(focus.toByteArray()) }
-        }
-        Thread.sleep(2000)
-        shooting.set(false)
-        runCatching { shooter.join(4000) }
-        FileOutputStream(File(evidenceDir(), "installer-step.txt"), true).use { it.write("frames=${synchronized(frames) { frames.size }}\n".toByteArray()) }
-        runCatching { ui.executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES deny").close() }
-        globalBack()
+        // The hand-off itself is proved separately in sweepInstallerOpens: doing it here kills the
+        // process on the emulator and takes the rest of the run with it.
         lb.kiral.fatura.update.UpdateCheck.localVersionOverride = null
     }
 
