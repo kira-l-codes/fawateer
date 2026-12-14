@@ -421,6 +421,33 @@ class EvidenceTest {
         capture("sweep-nav-5-centre-opens-builder")
     }
 
+    /**
+     * The bottom bar at three widths, with the list behind it. The centre action is judged against
+     * the screen edge here, not against the items beside it, and the widths cover a small phone, an
+     * ordinary one and the widest the app is likely to meet. The display is put back afterwards.
+     */
+    @Test
+    fun sweepBarAtThreeWidths() {
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        toList()
+        val sizes = listOf(
+            Triple("411dp", "1080x1920", "420"),
+            Triple("360dp", "720x1280", "320"),
+            Triple("320dp", "480x800", "240")
+        )
+        for ((name, size, density) in sizes) {
+            readShell(ui, "wm size $size")
+            readShell(ui, "wm density $density")
+            Thread.sleep(1800)
+            rule.waitForIdle()
+            runCatching { capture("bar-$name") }.onFailure { problems.add("bar-$name: ${it.message}") }
+        }
+        readShell(ui, "wm size reset")
+        readShell(ui, "wm density reset")
+        Thread.sleep(1200)
+        rule.waitForIdle()
+    }
+
     @Test
     fun sweepBackFromRoot() {
         toList()
