@@ -159,16 +159,24 @@ class EvidenceTest {
         }
 
         step("2-notes-picker", "إغلاق") {
-            // A real note rather than «بلا ملاحظة», so the sheet and the builder show a note row the
-            // way a shop's invoice has one. The builder's own note row opens the sheet, and the note
-            // is chosen inside it: asking for a note that is not on screen yet opens nothing.
+            // The builder's own note row opens the sheet, so the sheet is what this capture shows.
             tap("بلا ملاحظة")
-            Thread.sleep(700)
-            tap("يُرجى التحقق من الكميات عند الاستلام")
-            Thread.sleep(500)
+            Thread.sleep(800)
         }
-        runCatching { tap("إغلاق") }
-        Thread.sleep(400)
+        // Picking a note closes the sheet by itself, so the pick sits outside the step: a failure
+        // inside a step makes the harness relaunch the app, and a relaunched builder is a fresh
+        // invoice with none of the lines the capture exists to show. The pick is tried while the
+        // sheet is still open, and the sheet is closed afterwards if it stayed.
+        repeat(2) {
+            if (onScreen("إغلاق")) {
+                runCatching { tap("يُرجى التحقق من الكميات عند الاستلام") }
+                Thread.sleep(700)
+            }
+            if (onScreen("إغلاق")) {
+                runCatching { tap("إغلاق") }
+                Thread.sleep(400)
+            }
+        }
 
         step("3-customer-picker", "ابحث عن زبون") {
             tap("اختيار زبون")
