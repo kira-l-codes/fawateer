@@ -474,16 +474,6 @@ class EvidenceTest {
         runCatching { after = pm.getPackageInfo(target, 0).lastUpdateTime }
         mark("after=$after moved=${after > before}")
 
-        // If the intent route did not finish the job, the plain package-manager route says whether
-        // the APK installs at all on this emulator.
-        if (after <= before) {
-            val pmInstall = readShell(ui, "pm install -r -t $staged")
-            mark("pm-install=${pmInstall.trim().replace("\n", " | ")}")
-            Thread.sleep(4000)
-            runCatching { after = pm.getPackageInfo(target, 0).lastUpdateTime }
-            mark("after-pm=$after moved=${after > before}")
-        }
-
         FileOutputStream(File(evidenceDir(), "shell-install-facts.txt")).use {
             it.write(
                 ("target=$target\nbefore=$before\nafter=$after\nsawConfirm=$sawConfirm\n" +
