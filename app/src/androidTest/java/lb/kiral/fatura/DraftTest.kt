@@ -99,7 +99,7 @@ class DraftTest {
 
         // What the app does on «حفظ»: the number is asked for at that moment, then the draft goes.
         val numbered = draft.copy(number = store.nextNumber(DocType.INVOICE, settings))
-        assertTrue(store.saveInvoice(numbered))
+        assertNotNull("the draft became a real invoice", store.saveInvoice(numbered))
         assertTrue(store.deleteDraft(draft.id))
 
         assertEquals(1, store.loadInvoices().size)
@@ -116,11 +116,11 @@ class DraftTest {
 
         var settings = store.loadSettings()
         val one = first.copy(number = store.nextNumber(DocType.INVOICE, settings))
-        assertTrue(store.saveInvoice(one))
+        assertNotNull("the first draft was saved", store.saveInvoice(one))
         settings = settings.copy(nextNumbers = settings.nextNumbers + (DocType.INVOICE to one.number + 1))
 
         val two = second.copy(number = store.nextNumber(DocType.INVOICE, settings))
-        assertTrue(store.saveInvoice(two))
+        assertNotNull("the second draft was saved", store.saveInvoice(two))
 
         val numbers = store.loadInvoices().map { it.number }.sorted()
         assertEquals("the second invoice must not repeat the first one's number", listOf(1, 2), numbers)
