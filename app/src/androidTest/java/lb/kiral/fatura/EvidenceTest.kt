@@ -517,6 +517,11 @@ class EvidenceTest {
         runCatching { rule.onAllNodesWithText("دهان بلاستيك أبيض 20 لتر").onFirst().performScrollTo() }
         rule.waitForIdle()
         capture("products-3-picked")
+        // The line's own description is the point of this change, and it sits under the name, so one
+        // more frame is taken with it in view: the description it carried, then the unit it is sold by.
+        runCatching { rule.onAllNodesWithText("دهان مائي للجدران الداخلية · علبة").onFirst().performScrollTo() }
+        rule.waitForIdle()
+        capture("products-10-picked-description")
         // And a second frame one step lower, so the same row and the total are both in the picture.
         runCatching { rule.onAllNodesWithText("الإجمالي").onFirst().performScrollTo() }
         rule.waitForIdle()
