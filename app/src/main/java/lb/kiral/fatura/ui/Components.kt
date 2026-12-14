@@ -353,28 +353,27 @@ fun FaturaBottomBar(
 ) {
     Box(modifier = Modifier.fillMaxWidth().background(Surface)) {
         Hairline()
-        // Four equal slots: the three destinations and the action itself. The action used to be drawn
-        // over the middle of the bar while the row held an empty spacer, which left a wide gap on one
-        // side of it and a narrow one on the other. As a slot of its own the four centres are evenly
-        // spaced and the bar reads level.
+        // The three destinations keep the four equal slots they had. The middle slot is left empty on
+        // purpose: it holds their positions steady while the action moves out of the row.
         Row(modifier = Modifier.fillMaxWidth().padding(top = 1.dp), verticalAlignment = Alignment.CenterVertically) {
             NavItem(Icons.Outlined.ReceiptLong, "الفواتير", invoicesSelected, onInvoices, Modifier.weight(1f))
             NavItem(Icons.Outlined.Group, "زبائن", customersSelected, onCustomers, Modifier.weight(1f))
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                // Raised above the row and inside its own slot, so it still takes a tap in its lower
-                // half while the space on both sides stays the same.
-                Box(
-                    modifier = Modifier
-                        .offset(y = (-12).dp)
-                        .size(56.dp)
-                        .background(Orange, CircleShape)
-                        .clickable { onNew() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Outlined.Add, contentDescription = "فاتورة جديدة", tint = Surface, modifier = Modifier.size(26.dp))
-                }
-            }
+            Spacer(Modifier.weight(1f))
             NavItem(Icons.Outlined.Settings, "الإعدادات", settingsSelected, onSettings, Modifier.weight(1f))
+        }
+        // The action is centred on the bar itself, never on the row: its place comes from the bar's
+        // own width, so it lands on the middle of the screen at every width and in either direction.
+        // Still raised above the row by the same 12dp, so it keeps its overlapping look.
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .offset(y = (-12).dp)
+                .size(56.dp)
+                .background(Orange, CircleShape)
+                .clickable { onNew() },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Outlined.Add, contentDescription = "فاتورة جديدة", tint = Surface, modifier = Modifier.size(26.dp))
         }
     }
 }
