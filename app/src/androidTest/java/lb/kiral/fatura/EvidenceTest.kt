@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -129,7 +130,7 @@ class EvidenceTest {
         // when the app really is on that screen.
         step("1-builder", "رقم الفاتورة")
 
-        step("1b-builder-two-items", "اسم الصنف") {
+        step("1b-builder-two-items", "إضافة صنف") {
             // An empty invoice offers "إضافة أول صنف"; once it has a line the control is "إضافة صنف".
             if (onScreen("إضافة أول صنف")) tap("إضافة أول صنف") else tap("إضافة صنف")
             tap("إضافة صنف")
@@ -161,17 +162,14 @@ class EvidenceTest {
         }
         // Put a real customer on the invoice, so the preview shows a name and a phone. The clickable
         // is the row, not the text inside it, so the row is found by what it contains.
+        // A raw touch at the row's own coordinates: the row carries the click, the text inside it does
+        // not, so asking the text node to click is a silent no-op.
         runCatching {
-            rule.onAllNodes(
-                androidx.compose.ui.test.hasClickAction() and
-                    androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasText("بقالة الأمل"))
-            ).onFirst().performClick()
+            rule.onAllNodesWithText("بقالة الأمل").onFirst().performTouchInput { click() }
         }
-        Thread.sleep(800)
-        // Back to the builder through the screen's own back control, not the system back, which can
-        // close the activity and leave every later step looking at nothing.
-        runCatching { tapDesc("رجوع") }
-        Thread.sleep(600)
+        Thread.sleep(900)
+        // Picking a customer returns to the builder on its own, so there is no back press here: one
+        // would land on the invoices list and every capture after it would show the wrong screen.
         rule.waitForIdle()
 
         step("4-preview-a4", "مشاركة PDF") {
