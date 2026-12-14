@@ -397,110 +397,77 @@ class EvidenceTest {
 
     @Test
     fun sweepInstallerOpens() {
-        // No network here: the APK this build is installed from stands in for the download, so the
-        // only thing under test is the hand-off from our card to the phone's own installer.
-        val installed = File(context.applicationInfo.sourceDir)
-        assertTrue("the installed APK is readable", installed.exists() && installed.length() > 100_000)
-        val cacheDir = File(context.cacheDir, "updates").apply { mkdirs() }
-        val apk = File(cacheDir, "fawateer-update.apk")
-        installed.copyTo(apk, overwrite = true)
+        // Proves the whole hand-off end to end: our own install code opens the phone's installer,
+        // the installer's confirm button is tapped, and the package it installs really does change.
+        // The package installed here is the test package, not this app: installing this app over
+        // itself kills the process mid-run, which is the update being applied and cannot be observed
+        // from inside. The code path is the same one the card uses.
+        val target = "lb.kiral.fatura.test"
+        val pm = context.packageManager
+        val before = pm.getPackageInfo(target, 0).lastUpdateTime
+        val source = File(pm.getPackageInfo(target, 0).applicationInfo.sourceDir)
+        val apk = File(File(context.cacheDir, "updates").apply { mkdirs() }, "install-check.apk")
+        source.copyTo(apk, overwrite = true)
 
-        val archive = context.packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
-        val installIntent = Intent(Intent.ACTION_VIEW).setDataAndType(
+        val archive = pm.getPackageArchiveInfo(apk.absolutePath, 0)
+        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(
             androidx.core.content.FileProvider.getUriForFile(context, "lb.kiral.fatura.fileprovider", apk),
             "application/vnd.android.package-archive"
         )
-        val resolver = context.packageManager.resolveActivity(installIntent, 0)
-        FileOutputStream(File(evidenceDir(), "installer-facts.txt")).use { out ->
-            out.write(
-                ("apk=${apk.length()}\npackage=${archive?.packageName}\nversionName=${archive?.versionName}\n" +
-                    "installer=${resolver?.activityInfo?.packageName}/${resolver?.activityInfo?.name}\n").toByteArray()
-            )
-        }
-        assertTrue(
-            "the install intent lands on the system installer",
-            resolver?.activityInfo?.packageName?.contains("packageinstaller") == true
-        )
-
+        val resolver = pm.resolveActivity(intent, 0)
         val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val step = File(evidenceDir(), "installer-step.txt")
+        val device = androidx.test.uiautomator.UiDevice.getInstance(
+            InstrumentationRegistry.getInstrumentation()
+        )
+        val step = File(evidenceDir(), "install-step.txt")
         fun mark(line: String) {
             FileOutputStream(step, true).use { it.write((line + " " + System.currentTimeMillis() + "\n").toByteArray()) }
         }
-
-        // Frames are taken one at a time from the main thread: the hand-off leaves our activity in
-        // the background, and a screenshot loop on a worker thread is not reliable there.
-        fun frames(prefix: String, count: Int) {
-            for (n in 0 until count) {
-                var shot: Bitmap? = null
+        fun shot(name: String) {
+            var bmp: Bitmap? = null
+            runCatching {
+                InstrumentationRegistry.getInstrumentation().runOnMainSync { bmp = ui.takeScreenshot() }
+            }
+            bmp?.let { image ->
                 runCatching {
-                    InstrumentationRegistry.getInstrumentation().runOnMainSync { shot = ui.takeScreenshot() }
-                }
-                shot?.let { bitmap ->
-                    runCatching {
-                        FileOutputStream(File(evidenceDir(), "$prefix-%02d.png".format(n))).use {
-                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-                        }
-                        mark("$prefix-$n")
+                    FileOutputStream(File(evidenceDir(), "$name.png")).use {
+                        image.compress(Bitmap.CompressFormat.PNG, 100, it)
                     }
                 }
-                Thread.sleep(400)
             }
         }
 
-        // 0. A file that is not an APK at all. If the phone's installer still opens for it, the
-        // hand-off works and whatever kills the process later is about installing this package.
-        val notAnApk = File(cacheDir, "not-an-apk.bin").apply {
-            FileOutputStream(this).use { out -> out.write(ByteArray(300 * 1024) { 7 }) }
-        }
-        mark("before-install-not-an-apk")
-        runCatching { lb.kiral.fatura.update.Updater.install(context, notAnApk) }
-        mark("install-not-an-apk-returned")
-        frames("installer-not-an-apk", 5)
-        runCatching {
-            FileOutputStream(File(evidenceDir(), "installer-focus-not-an-apk.txt")).use {
-                it.write(readShell(ui, "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").toByteArray())
-            }
-            FileOutputStream(File(evidenceDir(), "installer-logcat-not-an-apk.txt")).use {
-                it.write(readShell(ui, "logcat -d -t 200").toByteArray())
-            }
-        }
-        globalBack()
-        Thread.sleep(1500)
+        mark("before=${before}target=${target}apk=${apk.length()}package=${archive?.packageName}" +
+            "versionName=${archive?.versionName}installer=${resolver?.activityInfo?.packageName}")
 
-        // 1. The hand-off with no permission granted at all: an app that adb installed may not need
-        // the switch, and if the grant is what kills us this path must still be tried on its own.
-        mark("before-install-no-grant")
         runCatching { lb.kiral.fatura.update.Updater.install(context, apk) }
-        mark("install-no-grant-returned")
-        frames("installer-nogrant", 6)
-        runCatching {
-            FileOutputStream(File(evidenceDir(), "installer-focus-nogrant.txt")).use {
-                it.write(readShell(ui, "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").toByteArray())
+        mark("install-called")
+
+        var clicked = false
+        for (attempt in 0 until 24) {
+            Thread.sleep(500)
+            val button = device.findObject(androidx.test.uiautomator.By.res("com.android.packageinstaller:id/ok_button"))
+                ?: device.findObject(androidx.test.uiautomator.By.text("Update"))
+                ?: device.findObject(androidx.test.uiautomator.By.text("Install"))
+                ?: device.findObject(androidx.test.uiautomator.By.textContains("Install"))
+            if (button != null) {
+                shot("installer-confirm")
+                mark("confirm-found-${attempt}")
+                clicked = runCatching { button.click() }.getOrDefault(false)
+                mark("confirm-clicked=$clicked")
+                break
             }
         }
-        globalBack()
-        Thread.sleep(1500)
+        if (!clicked) shot("installer-no-confirm")
 
-        // 2. The grant, marked on both sides, so a death here is pinned to the grant and not the install.
-        mark("before-grant")
-        runCatching { ui.executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES allow").close() }
-        mark("after-grant")
-        Thread.sleep(2000)
-        mark("alive-after-grant")
-
-        // 3. And the hand-off again, now with the permission on.
-        mark("before-install-granted")
-        runCatching { lb.kiral.fatura.update.Updater.install(context, apk) }
-        mark("install-granted-returned")
-        frames("installer-granted", 6)
-        runCatching {
-            FileOutputStream(File(evidenceDir(), "installer-focus-granted.txt")).use {
-                it.write(readShell(ui, "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").toByteArray())
-            }
+        Thread.sleep(12000)
+        shot("installer-after")
+        val after = pm.getPackageInfo(target, 0).lastUpdateTime
+        FileOutputStream(File(evidenceDir(), "install-facts.txt")).use {
+            it.write("target=$target\nbefore=$before\nafter=$after\nclicked=$clicked\n".toByteArray())
         }
-        runCatching { ui.executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES deny").close() }
-        globalBack()
+        mark("after=$after")
+        assertTrue("the installer completed the install (lastUpdateTime moved)", after > before)
     }
 
     @Test
