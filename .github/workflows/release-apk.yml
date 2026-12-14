@@ -65,7 +65,9 @@ jobs:
         run: gradle :app:testDebugUnitTest --console=plain --stacktrace
 
       - name: Build the signed release APK
-        run: gradle :app:assembleRelease --console=plain --stacktrace
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --console=plain --stacktrace 2>&1 | tee /tmp/release.log || { echo "::error::$(grep -m4 -E '^e: |error: |FAILURE:|Missing class' /tmp/release.log | tr '\n' '|' | cut -c1-900)"; exit 1; }
 
       - name: Verify the artifact
         run: |
