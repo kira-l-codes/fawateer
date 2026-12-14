@@ -22,8 +22,8 @@ android {
         applicationId = "lb.kiral.fatura"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = (project.findProperty("appVersionName") as String?) ?: "0.3.0"
+        versionCode = 8
+        versionName = (project.findProperty("appVersionName") as String?) ?: "0.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

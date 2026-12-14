@@ -371,6 +371,7 @@ private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize) 
 @Composable
 fun CustomersScreen(
     customers: List<Customer>,
+    invoices: List<Invoice> = emptyList(),
     onPick: (Customer) -> Unit,
     onAdd: (Customer) -> Unit,
     onDelete: (Customer) -> Unit,
@@ -479,6 +480,21 @@ fun CustomersScreen(
                                             textAlign = TextAlign.Right
                                         )
                                     }
+                                    // The date of the last document for this customer, and an honest
+                                    // line when there is none rather than an empty row.
+                                    val last = invoices
+                                        .filter {
+                                            it.customer.name.trim() == customer.name.trim() &&
+                                                it.customer.phone.trim() == customer.phone.trim()
+                                        }
+                                        .maxOfOrNull { it.date }
+                                    Text(
+                                        if (last == null) "ما في فواتير بعد" else "آخر فاتورة " + ltr(formatDate(last)),
+                                        style = FaturaType.small,
+                                        color = Muted,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        textAlign = TextAlign.Right
+                                    )
                                 }
                             }
                             if (index != shown.lastIndex) Hairline()

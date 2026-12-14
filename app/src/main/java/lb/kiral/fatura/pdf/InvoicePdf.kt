@@ -240,8 +240,13 @@ object InvoicePdf {
                 y += 11f
             }
         }
+        // One line, wrapped to the roll: drawn unwrapped it ran off both edges of a 227pt page.
         y += 10f
-        text(canvas, FOOTER, right, y, paint(8f, MUTED), true)
+        val footerPaint = paint(8f, MUTED)
+        wrap(FOOTER, footerPaint, usable).forEach { line ->
+            text(canvas, line, left + usable / 2f, y, footerPaint, true)
+            y += 11f
+        }
 
         document.finishPage(page)
     }

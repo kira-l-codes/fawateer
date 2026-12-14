@@ -228,6 +228,7 @@ fun FaturaApp(store: Store, filesDir: File) {
 
         Screen.CUSTOMERS -> CustomersScreen(
             customers = customers,
+            invoices = invoices,
             onPick = { customer ->
                 draft = draft.copy(customer = customer)
                 screen = Screen.BUILDER
