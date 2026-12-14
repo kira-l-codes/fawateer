@@ -102,8 +102,14 @@ jobs:
         run: |
           set -euo pipefail
           cp app/build/outputs/apk/release/app-release.apk "fawateer-${TAG}.apk"
-          gh api "repos/${GITHUB_REPOSITORY}/git/refs" \
-            -f ref="refs/tags/${TAG}" -f sha="$(git rev-parse HEAD)" > /dev/null 2>&1 || true
+          # The tag must point at the commit that was actually built. If a tag with this name already
+          # exists somewhere else (an earlier attempt that never published), it is moved here rather
+          # than leaving a release whose tag does not match its APK.
+          SHA="$(git rev-parse HEAD)"
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${TAG}" \
+            -f sha="$SHA" -F force=true > /dev/null 2>&1 \
+            || gh api "repos/${GITHUB_REPOSITORY}/git/refs" \
+                 -f ref="refs/tags/${TAG}" -f sha="$SHA" > /dev/null 2>&1 || true
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release edit "$TAG" --draft
           else
