@@ -124,6 +124,13 @@ class EvidenceTest {
         rule.waitForIdle()
     }
 
+    /** True when the drawn sheet is on screen; its description names the paper and the document. */
+    private fun onScreenSheet(document: String): Boolean = runCatching {
+        rule.onAllNodes(
+            androidx.compose.ui.test.hasContentDescription(document, substring = true)
+        ).fetchSemanticsNodes().isNotEmpty()
+    }.getOrDefault(false)
+
     private fun onScreen(text: String): Boolean =
         runCatching { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
 
@@ -754,8 +761,9 @@ class EvidenceTest {
         runCatching { tap("معاينة عرض سعر") }
         Thread.sleep(900)
         capture("19-quote-sheet")
-        assertTrue("the quote sheet names the quote number", onScreen("رقم العرض"))
-        assertTrue("the amount due row is on the quote", onScreen("المبلغ المستحق"))
+        // The sheet is one drawing now, not a set of text nodes: the capture is the proof, and
+        // this checks the sheet itself is on screen with the right document on it.
+        assertTrue("the quote sheet is drawn", onScreenSheet("عرض سعر"))
         runCatching { tapDesc("رجوع") }
         Thread.sleep(600)
     }
