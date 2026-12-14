@@ -31,6 +31,12 @@ object InvoicePdf {
     /** The closing line the design ends every document with. */
     const val FOOTER = "شكراً لتعاملكم معنا — الدفع نقداً عند الاستلام"
 
+    /**
+     * The closing line is printed once. When the note already carries it, as the note picker offers,
+     * the footer is dropped rather than printing the same sentence twice on the sheet.
+     */
+    fun needsFooter(note: String): Boolean = !note.replace("\u0640", "").contains("شكراً لتعاملكم معنا")
+
     fun write(invoice: Invoice, settings: Settings, file: File, paper: PaperSize) {
         file.parentFile?.mkdirs()
         val document = PdfDocument()
@@ -166,7 +172,9 @@ object InvoicePdf {
                 noteY += 13f
             }
         }
-        text(canvas, FOOTER, width / 2f, height - 40f, paint(10f, MUTED), true)
+        if (needsFooter(invoice.note)) {
+            text(canvas, FOOTER, width / 2f, height - 40f, paint(10f, MUTED), true)
+        }
 
         document.finishPage(page)
     }
@@ -240,17 +248,19 @@ object InvoicePdf {
                 y += 11f
             }
         }
-        // One centred line, shrunk until it fits the roll: right-aligning it at the middle of the
-        // page pushed the words off the left edge, and wrapping left a second copy behind.
-        y += 12f
-        var footerSize = 8f
-        val footerPaint = paint(footerSize, MUTED)
-        while (footerPaint.measureText(FOOTER) > usable && footerSize > 5f) {
-            footerSize -= 0.25f
-            footerPaint.textSize = footerSize
+        // One centred line, shrunk until it fits the roll, and only when the note does not already
+        // say the same thing.
+        if (needsFooter(invoice.note)) {
+            y += 12f
+            var footerSize = 8f
+            val footerPaint = paint(footerSize, MUTED)
+            while (footerPaint.measureText(FOOTER) > usable && footerSize > 5f) {
+                footerSize -= 0.25f
+                footerPaint.textSize = footerSize
+            }
+            footerPaint.textAlign = Paint.Align.CENTER
+            canvas.drawText(FOOTER, left + usable / 2f, y, footerPaint)
         }
-        footerPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText(FOOTER, left + usable / 2f, y, footerPaint)
 
         document.finishPage(page)
     }

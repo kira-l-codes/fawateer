@@ -353,15 +353,18 @@ private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize) 
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        Spacer(Modifier.height(14.dp))
-        // The design ends the sheet with this line, and the PDF carries the same words.
-        Text(
-            InvoicePdf.FOOTER,
-            style = FaturaType.small,
-            color = Muted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
+        // The design ends the sheet with this line, and the PDF carries the same words, unless the
+        // note already says it.
+        if (InvoicePdf.needsFooter(invoice.note)) {
+            Spacer(Modifier.height(14.dp))
+            Text(
+                InvoicePdf.FOOTER,
+                style = FaturaType.small,
+                color = Muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }
 
