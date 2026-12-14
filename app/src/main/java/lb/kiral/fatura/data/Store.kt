@@ -12,6 +12,7 @@ import lb.kiral.fatura.SheetStyle
 import lb.kiral.fatura.SheetTemplate
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
@@ -67,8 +68,15 @@ class Store(private val dir: File) {
     private fun invoicesToJson(invoices: List<Invoice>): String {
         val array = JSONArray()
         invoices.forEach { array.put(invoiceTo(it)) }
-        return array.toString()
+        return withFormat(array)
     }
+
+    /**
+     * Every data file says which format wrote it, so a later version — or a file picked from
+     * outside, in the restore stage — can tell what it is looking at instead of guessing.
+     */
+    private fun withFormat(items: JSONArray): String =
+        JSONObject().put("format", FORMAT).put("items", items).toString()
 
     private fun invoiceTo(invoice: Invoice): JSONObject = JSONObject().apply {
         put("id", invoice.id)
@@ -137,14 +145,14 @@ class Store(private val dir: File) {
         if (index >= 0) all[index] = customer else all.add(0, customer)
         val array = JSONArray()
         all.forEach { array.put(JSONObject().put("name", it.name).put("phone", it.phone)) }
-        return writeText(customersFile, array.toString())
+        return writeText(customersFile, withFormat(array))
     }
 
     fun deleteCustomer(customer: Customer): Boolean {
         val all = loadCustomers().filterNot { it.name == customer.name && it.phone == customer.phone }
         val array = JSONArray()
         all.forEach { array.put(JSONObject().put("name", it.name).put("phone", it.phone)) }
-        return writeText(customersFile, array.toString())
+        return writeText(customersFile, withFormat(array))
     }
 
     // ---------------------------------------------------------------- products
@@ -188,7 +196,7 @@ class Store(private val dir: File) {
                     .put("money", product.money.name)
             )
         }
-        return array.toString()
+        return withFormat(array)
     }
 
     // ------------------------------------------------------------------- notes
@@ -212,7 +220,7 @@ class Store(private val dir: File) {
     fun saveNotes(notes: List<String>): Boolean {
         val array = JSONArray()
         notes.forEach { array.put(it) }
-        return writeText(notesFile, array.toString())
+        return writeText(notesFile, withFormat(array))
     }
 
     // ---------------------------------------------------------------- settings
@@ -244,6 +252,7 @@ class Store(private val dir: File) {
         val numbers = JSONObject()
         settings.nextNumbers.forEach { (type, value) -> numbers.put(type.name, value) }
         val json = JSONObject()
+            .put("format", FORMAT)
             .put("businessName", settings.businessName)
             .put("phone", settings.phone)
             .put("address", settings.address)
@@ -310,10 +319,29 @@ class Store(private val dir: File) {
      * remembered as damaged, and every write to it is refused until the app is restarted.
      */
     private fun readArray(file: File): JSONArray? {
+        val root = readRoot(file) ?: return null
+        return when (root) {
+            // A file written before the format marker was a bare array; it still reads.
+            is JSONArray -> root
+            is JSONObject -> root.optJSONArray("items")
+            else -> null
+        }
+    }
+
+    private fun readObject(file: File): JSONObject? = readRoot(file) as? JSONObject
+
+    /**
+     * The root of a data file: the file itself, then its `.bak`. A root that is not an object or an
+     * array is treated as damage, not as data to be read as empty.
+     */
+    private fun readRoot(file: File): Any? {
         val text = readText(file)
-        if (text != null) runCatching { return JSONArray(text) }
+        if (text != null) {
+            val root = rootOf(text)
+            if (root != null) return root
+        }
         if (!file.exists()) return null
-        val fromBackup = runCatching { JSONArray(File(file.parentFile, file.name + ".bak").readText()) }.getOrNull()
+        val fromBackup = readText(File(file.parentFile, file.name + ".bak"))?.let { rootOf(it) }
         if (fromBackup == null) {
             damaged += file.name
             return null
@@ -322,25 +350,13 @@ class Store(private val dir: File) {
         return fromBackup
     }
 
-    private fun readObject(file: File): JSONObject? {
-        val text = readText(file)
-        if (text != null) runCatching { return JSONObject(text) }
-        if (!file.exists()) return null
-        val fromBackup = runCatching { JSONObject(File(file.parentFile, file.name + ".bak").readText()) }.getOrNull()
-        if (fromBackup == null) {
-            damaged += file.name
-            return null
-        }
-        recovered += file.name
-        return fromBackup
+    private fun rootOf(text: String): Any? {
+        val value = runCatching { JSONTokener(text).nextValue() }.getOrNull()
+        return if (value is JSONObject || value is JSONArray) value else null
     }
 
     /** Whether the file on disk is readable JSON, so a copy of it is worth keeping as the `.bak`. */
-    private fun parses(file: File): Boolean {
-        val text = readText(file) ?: return false
-        if (runCatching { JSONArray(text) }.isSuccess) return true
-        return runCatching { JSONObject(text) }.isSuccess
-    }
+    private fun parses(file: File): Boolean = readText(file)?.let { rootOf(it) != null } ?: false
 
     /**
      * Writes the whole file in one step, and says whether it worked.
@@ -388,6 +404,9 @@ class Store(private val dir: File) {
     }
 
     companion object {
+        /** The shape of the data files this version writes. A file from before this was a bare array. */
+        const val FORMAT = 1
+
         val DEFAULT_NOTES = listOf(
             "شكراً لتعاملكم معنا — الدفع نقداً عند الاستلام",
             "البضاعة المباعة لا تُرد ولا تُستبدل بعد 3 أيام",

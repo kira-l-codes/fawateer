@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import lb.kiral.fatura.data.Store
 import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -97,7 +98,8 @@ class StoreWriteTest {
 
         val backup = File(dir, "invoices.json.bak")
         assertTrue(backup.exists())
-        val inBackup = JSONArray(backup.readText())
+        // The copy is a whole data file, so it carries the format wrapper too.
+        val inBackup = JSONObject(backup.readText()).getJSONArray("items")
         assertEquals("the backup holds the one-invoice file from before the second save", 1, inBackup.length())
     }
 
@@ -106,7 +108,7 @@ class StoreWriteTest {
         val store = Store(dir)
         store.saveInvoice(Invoice(number = 1, customer = Customer("زبون")))
         store.saveInvoice(Invoice(number = 2))
-        assertEquals(1, JSONArray(File(dir, "invoices.json.bak").readText()).length())
+        assertEquals(1, JSONObject(File(dir, "invoices.json.bak").readText()).getJSONArray("items").length())
         File(dir, "invoices.json").writeText("{ this is not json")
 
         val reopened = Store(dir)
@@ -142,5 +144,47 @@ class StoreWriteTest {
 
         assertEquals("the copy of a damaged file must not replace the good one", goodBackup, File(damagedDir, "notes.json.bak").readText())
         assertEquals(listOf("جديدة"), store.loadNotes())
+    }
+
+    @Test
+    fun everyDataFileSaysWhichFormatWroteIt() {
+        val store = Store(dir)
+        store.saveInvoice(Invoice(number = 1))
+        store.saveCustomer(Customer("زبون"))
+        store.saveProduct(Product(name = "صنف", price = 2.0))
+        store.saveNotes(listOf("ملاحظة"))
+        store.saveSettings(store.loadSettings())
+
+        listOf("invoices.json", "customers.json", "products.json", "notes.json").forEach { name ->
+            val root = JSONObject(File(dir, name).readText())
+            assertEquals("$name must carry the format", Store.FORMAT, root.getInt("format"))
+            assertTrue("$name keeps its records under items", root.getJSONArray("items") != null)
+        }
+        assertEquals(Store.FORMAT, JSONObject(File(dir, "settings.json").readText()).getInt("format"))
+    }
+
+    @Test
+    fun aFileFromBeforeTheFormatMarkerStillLoads() {
+        // What the app wrote before this change: a bare array, no wrapper.
+        File(dir, "notes.json").writeText(JSONArray(listOf("قديمة")).toString())
+
+        val store = Store(dir)
+
+        assertEquals("an old file is data, not damage", listOf("قديمة"), store.loadNotes())
+        assertTrue(store.damagedFiles().isEmpty())
+    }
+
+    @Test
+    fun anOldFileIsUpgradedByTheNextSave() {
+        File(dir, "notes.json").writeText(JSONArray(listOf("قديمة")).toString())
+        val store = Store(dir)
+        assertEquals(listOf("قديمة"), store.loadNotes())
+
+        assertTrue(store.saveNotes(listOf("قديمة", "جديدة")))
+
+        val root = JSONObject(File(dir, "notes.json").readText())
+        assertEquals(Store.FORMAT, root.getInt("format"))
+        assertEquals(2, root.getJSONArray("items").length())
+        assertEquals(listOf("قديمة", "جديدة"), store.loadNotes())
     }
 }
