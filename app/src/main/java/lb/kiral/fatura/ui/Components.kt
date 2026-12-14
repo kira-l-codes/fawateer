@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowForward
@@ -30,12 +32,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -223,8 +228,12 @@ fun FaturaField(
     modifier: Modifier = Modifier,
     style: TextStyle = FaturaType.titleMd,
     prefix: String? = null,
-    align: TextAlign = TextAlign.Right
+    align: TextAlign = TextAlign.Right,
+    imeAction: ImeAction = ImeAction.Next
 ) {
+    // The keyboard walks the form instead of being dismissed between fields: Next moves the focus to
+    // the following field, Done (the last field in the form) closes the keyboard.
+    val focusManager = LocalFocusManager.current
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -233,6 +242,11 @@ fun FaturaField(
         maxLines = 1,
         cursorBrush = SolidColor(Orange),
         modifier = modifier,
+        keyboardOptions = KeyboardOptions(imeAction = imeAction),
+        keyboardActions = KeyboardActions(
+            onNext = { focusManager.moveFocus(FocusDirection.Next) },
+            onDone = { focusManager.clearFocus() }
+        ),
         decorationBox = { inner ->
             Row(
                 modifier = Modifier
@@ -339,23 +353,28 @@ fun FaturaBottomBar(
 ) {
     Box(modifier = Modifier.fillMaxWidth().background(Surface)) {
         Hairline()
+        // Four equal slots: the three destinations and the action itself. The action used to be drawn
+        // over the middle of the bar while the row held an empty spacer, which left a wide gap on one
+        // side of it and a narrow one on the other. As a slot of its own the four centres are evenly
+        // spaced and the bar reads level.
         Row(modifier = Modifier.fillMaxWidth().padding(top = 1.dp), verticalAlignment = Alignment.CenterVertically) {
             NavItem(Icons.Outlined.ReceiptLong, "الفواتير", invoicesSelected, onInvoices, Modifier.weight(1f))
             NavItem(Icons.Outlined.Group, "زبائن", customersSelected, onCustomers, Modifier.weight(1f))
-            Spacer(Modifier.weight(1f))
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                // Raised above the row and inside its own slot, so it still takes a tap in its lower
+                // half while the space on both sides stays the same.
+                Box(
+                    modifier = Modifier
+                        .offset(y = (-12).dp)
+                        .size(56.dp)
+                        .background(Orange, CircleShape)
+                        .clickable { onNew() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Outlined.Add, contentDescription = "فاتورة جديدة", tint = Surface, modifier = Modifier.size(26.dp))
+                }
+            }
             NavItem(Icons.Outlined.Settings, "الإعدادات", settingsSelected, onSettings, Modifier.weight(1f))
-        }
-        // Drawn last, so the raised action sits above the bar's row and takes a tap in its lower half too.
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(y = (-12).dp)
-                .size(56.dp)
-                .background(Orange, CircleShape)
-                .clickable { onNew() },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Outlined.Add, contentDescription = "فاتورة جديدة", tint = Surface, modifier = Modifier.size(26.dp))
         }
     }
 }

@@ -1,5 +1,7 @@
 package lb.kiral.fatura.ui
 
+import android.content.res.Configuration
+import android.os.LocaleList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,10 +28,16 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,12 +46,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import lb.kiral.fatura.DocType
 import lb.kiral.fatura.Invoice
 import lb.kiral.fatura.LineItem
 import lb.kiral.fatura.Money
+import lb.kiral.fatura.localDayStart
 import lb.kiral.fatura.data.Settings
 import lb.kiral.fatura.formatDate
 import lb.kiral.fatura.formatMoneyUi
@@ -68,9 +79,12 @@ fun BuilderScreen(
     onPreview: () -> Unit
 ) {
     var showNotes by remember { mutableStateOf(false) }
+    var showDate by remember { mutableStateOf(false) }
 
+    // imePadding keeps the keyboard from covering the form: the sheet shrinks to what is left above
+    // it and the focused field scrolls itself into that space.
     Box(modifier = Modifier.fillMaxSize().background(Paper)) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().imePadding()) {
             FaturaTopBar(
                 title = newDocumentTitle(draft.type),
                 onBack = onOpenInvoices,
@@ -174,7 +188,11 @@ fun BuilderScreen(
                 Spacer(Modifier.height(Dimens.cardGap))
 
                 FaturaCard {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    // The date is his to set: a new invoice no longer starts on today and stays there.
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable { showDate = true }
+                    ) {
                         Icon(Icons.Outlined.CalendarToday, contentDescription = null, tint = Muted, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("التاريخ", style = FaturaType.labelLg, color = Muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
@@ -258,6 +276,14 @@ fun BuilderScreen(
             TotalsBar(draft = draft, onDraftChange = onDraftChange, onPreview = onPreview)
         }
 
+        if (showDate) {
+            InvoiceDateDialog(
+                initial = draft.date,
+                onPick = { picked -> onDraftChange(draft.copy(date = picked)) },
+                onDismiss = { showDate = false }
+            )
+        }
+
         if (showNotes) {
             NotePickerDialog(
                 notes = notes,
@@ -290,7 +316,9 @@ private fun TotalsBar(draft: Invoice, onDraftChange: (Invoice) -> Unit, onPrevie
                     placeholder = "0",
                     modifier = Modifier.width(88.dp),
                     style = FaturaType.monoMd,
-                    prefix = if (draft.money == Money.USD) "$" else "ل.ل"
+                    prefix = if (draft.money == Money.USD) "$" else "ل.ل",
+                    // The last field in the form: Done closes the keyboard instead of moving on.
+                    imeAction = androidx.compose.ui.text.input.ImeAction.Done
                 )
             }
             Spacer(Modifier.height(10.dp))
@@ -376,6 +404,54 @@ private fun Stepper(qty: Int, onQty: (Int) -> Unit) {
             modifier = Modifier.size(width = 40.dp, height = Dimens.rowHeight).clickable { onQty(qty - 1) },
             contentAlignment = Alignment.Center
         ) { Icon(Icons.Outlined.Remove, contentDescription = "إنقاص", tint = Navy, modifier = Modifier.size(18.dp)) }
+    }
+}
+
+/**
+ * The invoice date. The calendar is pinned to Arabic so the sheet reads like the rest of the app
+ * whatever language the phone is in, and it writes back the day that was tapped, not the current time.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InvoiceDateDialog(initial: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
+    val state = rememberDatePickerState(initialSelectedDateMillis = initial)
+    val base = LocalConfiguration.current
+    val arabic = remember(base) {
+        // Arabic wording with Latin digits, so a day reads "20" here and on the printed sheet.
+        Configuration(base).apply { setLocales(LocaleList.forLanguageTags("ar-u-nu-latn")) }
+    }
+    CompositionLocalProvider(LocalConfiguration provides arabic) {
+        DatePickerDialog(
+            onDismissRequest = onDismiss,
+            colors = DatePickerDefaults.colors(containerColor = Surface),
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { onPick(localDayStart(it)) }
+                    onDismiss()
+                }) { Text("تم", style = FaturaType.labelLg, color = Orange) }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text("إلغاء", style = FaturaType.labelLg, color = Muted)
+                }
+            }
+        ) {
+            DatePicker(
+                state = state,
+                showModeToggle = false,
+                colors = DatePickerDefaults.colors(
+                    containerColor = Surface,
+                    titleContentColor = Muted,
+                    headlineContentColor = Navy,
+                    weekdayContentColor = Muted,
+                    dayContentColor = Navy,
+                    selectedDayContainerColor = Orange,
+                    selectedDayContentColor = Surface,
+                    todayDateBorderColor = Orange,
+                    todayContentColor = Navy
+                )
+            )
+        }
     }
 }
 
