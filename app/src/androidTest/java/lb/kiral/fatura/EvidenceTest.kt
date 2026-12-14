@@ -305,16 +305,34 @@ class EvidenceTest {
         }
 
         // An invoice started and left unsaved: it has to come back on its own, without a save.
-        // The customer picker is the shortest change that makes the draft worth keeping, and it
-        // puts a name on the capture.
+        // The first row of the customer list is used on purpose: it needs no scrolling, and the rows
+        // further down sit under the bottom bar, where a touch lands on the bar and the pick does
+        // nothing at all. Its name is one the sweep below does not use.
         step("8-builder-draft", "رقم الفاتورة") {
             tapDesc("فاتورة جديدة")
             Thread.sleep(900)
             tap("اختيار زبون")
-            Thread.sleep(900)
-            rule.onAllNodesWithText("بقالة الأمل").onFirst().performScrollTo()
-            rule.onAllNodesWithText("بقالة الأمل").onFirst().performTouchInput { click() }
-            Thread.sleep(1200)
+            Thread.sleep(1000)
+            rule.onAllNodesWithText("بقالة الزهراء").onFirst().performTouchInput { click() }
+            Thread.sleep(1400)
+            // The pick closes the list by itself; if it did not take, one more touch, then let the
+            // capture say what happened rather than looping.
+            if (!onScreen("رقم الفاتورة")) {
+                runCatching { rule.onAllNodesWithText("بقالة الزهراء").onFirst().performTouchInput { click() } }
+                Thread.sleep(1400)
+            }
+            // One line with a price, so the draft reads like an invoice in progress and not an empty
+            // form. If the form refuses, the customer alone still makes it a draft worth keeping.
+            runCatching {
+                if (onScreen("إضافة أول صنف")) tap("إضافة أول صنف") else tap("إضافة صنف")
+                tap("إضافة صنف")
+                rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput("سكر ناعم 1 كغ")
+                rule.waitForIdle()
+                val fields = rule.onAllNodes(hasSetTextAction())
+                fields[1].performTextInput("9")
+                rule.waitForIdle()
+                Espresso.closeSoftKeyboard()
+            }
             // The draft is written two seconds after the last change: the wait is the feature.
             Thread.sleep(4000)
         }
@@ -404,9 +422,15 @@ class EvidenceTest {
         false
     }.getOrDefault(false)
 
-    /** Holds a row down by the customer name it shows, which is what opens its actions. */
+    /**
+     * Holds a row down by the customer name it shows, which is what opens its actions.
+     *
+     * The unfinished invoices sit at the top of the list, and a draft can carry the same customer
+     * name as a saved invoice, so the last row with that name is the saved one. A draft row offers
+     * only «حذف المسودة»; a saved invoice offers «تعديل» and «حذف».
+     */
     private fun holdRow(text: String) {
-        val node = rule.onAllNodesWithText(text).onFirst()
+        val node = rule.onAllNodesWithText(text).onLast()
         runCatching { node.performScrollTo() }
         Thread.sleep(200)
         node.performTouchInput { longClick() }
