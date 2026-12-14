@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -409,61 +410,112 @@ private fun Stepper(qty: Int, onQty: (Int) -> Unit) {
 }
 
 /**
- * The invoice date. The calendar is pinned to Arabic so the sheet reads like the rest of the app
- * whatever language the phone is in, and it writes back the day that was tapped, not the current time.
+ * The invoice date, in the app's own language rather than the platform calendar's: Arabic month and
+ * weekday names, Latin digits, the same card and the same orange as the rest of the sheet. A day is
+ * one tap, and the sheet closes on it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun InvoiceDateDialog(initial: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
-    val state = rememberDatePickerState(initialSelectedDateMillis = initial)
-    val base = LocalConfiguration.current
-    val context = LocalContext.current
-    val arabic = remember(base) {
-        // Arabic wording with Latin digits, so a day reads "20" here and on the printed sheet.
-        Configuration(base).apply { setLocales(LocaleList.forLanguageTags("ar-u-nu-latn")) }
-    }
-    // The dialog runs on its own window, so its own context has to carry the Arabic configuration:
-    // the calendar's "Select date", month name and weekday letters come from that context's resources.
-    val arabicContext = remember(context, arabic) { context.createConfigurationContext(arabic) }
-    CompositionLocalProvider(LocalConfiguration provides arabic) {
-        DatePickerDialog(
-            onDismissRequest = onDismiss,
-            colors = DatePickerDefaults.colors(containerColor = Surface),
-            confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { onPick(localDayStart(it)) }
-                    onDismiss()
-                }) { Text("تم", style = FaturaType.labelLg, color = Orange) }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismiss) {
-                    Text("إلغاء", style = FaturaType.labelLg, color = Muted)
+    val zone = java.time.ZoneId.systemDefault()
+    val selected = remember(initial) { java.time.Instant.ofEpochMilli(initial).atZone(zone).toLocalDate() }
+    var month by remember(initial) { mutableStateOf(selected.withDayOfMonth(1)) }
+    val today = java.time.LocalDate.now()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Surface,
+        shape = RoundedCornerShape(Dimens.cardRadius),
+        title = { Text("تاريخ الفاتورة", style = FaturaType.headlineMd) },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        ltr(arabicMonth(month.monthValue) + " " + month.year),
+                        style = FaturaType.titleMd,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Right
+                    )
+                    Box(
+                        modifier = Modifier.size(36.dp).clickable { month = month.minusMonths(1) },
+                        contentAlignment = Alignment.Center
+                    ) { Text("‹", style = FaturaType.headlineMd, color = Navy) }
+                    Box(
+                        modifier = Modifier.size(36.dp).clickable { month = month.plusMonths(1) },
+                        contentAlignment = Alignment.Center
+                    ) { Text("›", style = FaturaType.headlineMd, color = Navy) }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    // Sunday first, the way a Lebanese wall calendar reads.
+                    listOf("ح", "ن", "ث", "ر", "خ", "ج", "س").forEach { day ->
+                        Text(
+                            day,
+                            style = FaturaType.small,
+                            color = Muted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                // Sunday-first grid: LocalDate counts Monday as 1, so Sunday lands on offset 0.
+                val lead = month.dayOfWeek.value % 7
+                val days = month.lengthOfMonth()
+                val cells = lead + days
+                var day = 1
+                repeat((cells + 6) / 7) { week ->
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        repeat(7) { column ->
+                            val index = week * 7 + column
+                            if (index < lead || day > days) {
+                                Box(Modifier.weight(1f).height(40.dp))
+                            } else {
+                                val date = month.withDayOfMonth(day)
+                                val isSelected = date == selected
+                                val isToday = date == today
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(40.dp)
+                                        .padding(2.dp)
+                                        .background(if (isSelected) Orange else Color.Transparent, CircleShape)
+                                        .border(
+                                            1.dp,
+                                            if (isToday && !isSelected) Orange else Color.Transparent,
+                                            CircleShape
+                                        )
+                                        .clickable {
+                                            onPick(date.atStartOfDay(zone).toInstant().toEpochMilli())
+                                            onDismiss()
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        day.toString(),
+                                        style = FaturaType.bodyMd,
+                                        color = if (isSelected) Surface else Navy
+                                    )
+                                }
+                                day++
+                            }
+                        }
+                    }
                 }
             }
-        ) {
-            CompositionLocalProvider(
-                LocalConfiguration provides arabic,
-                LocalContext provides arabicContext
-            ) {
-            DatePicker(
-                state = state,
-                showModeToggle = false,
-                colors = DatePickerDefaults.colors(
-                    containerColor = Surface,
-                    titleContentColor = Muted,
-                    headlineContentColor = Navy,
-                    weekdayContentColor = Muted,
-                    dayContentColor = Navy,
-                    selectedDayContainerColor = Orange,
-                    selectedDayContentColor = Surface,
-                    todayDateBorderColor = Orange,
-                    todayContentColor = Navy
-                )
-            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("إلغاء", style = FaturaType.labelLg, color = Muted)
             }
         }
-    }
+    )
 }
+
+/** Month names the way they are written on a Lebanese invoice, not the platform's. */
+private fun arabicMonth(month: Int): String = listOf(
+    "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+    "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+)[month - 1]
 
 @Composable
 private fun NotePickerDialog(
