@@ -469,6 +469,31 @@ class EvidenceTest {
     }
 
     /**
+     * The product sheet as he fills it: the price field is really there, and with the keyboard up the
+     * save button is still reachable instead of sitting under the keys.
+     */
+    @Test
+    fun sweepProductSheet() {
+        toList()
+        tapDesc("المنتجات")
+        tapDesc("منتج جديد")
+        assertTrue("the sheet opened", onScreen("أضف المنتج"))
+        assertTrue("the price label is on the sheet", onScreen("السعر"))
+        capture("products-5-sheet")
+
+        val fields = rule.onAllNodes(hasSetTextAction())
+        fields[0].performTextInput("دهان أبيض 20 لتر")
+        rule.waitForIdle()
+        fields[1].performTextInput("35")
+        rule.waitForIdle()
+        // Captured with the keyboard deliberately up: the picture is the proof that the action is
+        // still on screen while typing.
+        capture("products-6-sheet-keyboard")
+        Espresso.closeSoftKeyboard()
+        rule.waitForIdle()
+    }
+
+    /**
      * The bottom bar at three widths, with the list behind it. The centre action is judged against
      * the screen edge here, not against the items beside it, and the widths cover a small phone, an
      * ordinary one and the widest the app is likely to meet. The display is put back afterwards.
