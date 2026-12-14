@@ -4,7 +4,9 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,6 +29,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
@@ -358,6 +361,7 @@ private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize) 
 
 // ---------------------------------------------------------------- customers
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CustomersScreen(
     customers: List<Customer>,
@@ -371,6 +375,29 @@ fun CustomersScreen(
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var adding by remember { mutableStateOf(false) }
+    // Deleting a customer is a long press plus a question, not a bin sitting on every row where a
+    // thumb can find it by accident.
+    var confirmDelete by remember { mutableStateOf<Customer?>(null) }
+
+    confirmDelete?.let { doomed ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            containerColor = Surface,
+            shape = RoundedCornerShape(Dimens.cardRadius),
+            title = { Text("حذف " + doomed.name + "؟", style = FaturaType.headlineMd) },
+            text = { Text("رح ينحذف من قائمة الزبائن. الفواتير المحفوظة ما بتتأثر.", style = FaturaType.bodyMd, color = Muted) },
+            confirmButton = {
+                TextButton(onClick = { onDelete(doomed); confirmDelete = null }) {
+                    Text("حذف", style = FaturaType.labelLg, color = Orange)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = null }) {
+                    Text("رجوع", style = FaturaType.labelLg, color = Muted)
+                }
+            }
+        )
+    }
 
     val shown = customers.filter { it.name.contains(query, true) || it.phone.contains(query) }
 
@@ -419,7 +446,13 @@ fun CustomersScreen(
                     ) {
                         shown.forEachIndexed { index, customer ->
                             Row(
-                                modifier = Modifier.fillMaxWidth().clickable { onPick(customer) }.padding(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .combinedClickable(
+                                        onClick = { onPick(customer) },
+                                        onLongClick = { confirmDelete = customer }
+                                    )
+                                    .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Avatar(customer.name.trim().take(1).ifBlank { "؟" }, tint = if (index == 0) Tint else Subtle)
@@ -441,46 +474,66 @@ fun CustomersScreen(
                                         )
                                     }
                                 }
-                                Box(
-                                    modifier = Modifier.size(40.dp).clickable { onDelete(customer) },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "حذف الزبون", tint = Muted, modifier = Modifier.size(18.dp))
-                                }
                             }
                             if (index != shown.lastIndex) Hairline()
                         }
                     }
                 }
 
-                if (adding) {
-                    Spacer(Modifier.height(12.dp))
-                    FaturaCard {
-                        Text("زبون جديد", style = FaturaType.titleMd, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
-                        Spacer(Modifier.height(10.dp))
-                        FaturaField(value = name, onValueChange = { name = it }, placeholder = "الاسم")
-                        Spacer(Modifier.height(8.dp))
-                        FaturaField(
-                            value = phone,
-                            onValueChange = { phone = it },
-                            placeholder = "رقم الهاتف",
-                            style = FaturaType.monoMd.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr)
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        PrimaryButton(
-                            text = "حفظ الزبون",
-                            onClick = {
-                                if (name.isNotBlank()) {
-                                    onAdd(Customer(name.trim(), phone.trim()))
-                                    name = ""
-                                    phone = ""
-                                    adding = false
-                                }
-                            }
-                        )
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+
+        if (adding) {
+            // The design opens the new customer as a sheet from the bottom, with the name, the phone
+            // and the save button all in view. The inline card pushed the save button below the fold.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Navy.copy(alpha = 0.28f))
+                    .clickable { adding = false }
+            )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(Surface, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                    .padding(horizontal = Dimens.gutter, vertical = 16.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text("زبون جديد", style = FaturaType.headlineMd, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
+                    Box(
+                        modifier = Modifier.size(36.dp).clickable { adding = false },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Outlined.Close, contentDescription = "إغلاق", tint = Muted, modifier = Modifier.size(18.dp))
                     }
                 }
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(12.dp))
+                Text("الاسم", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+                Spacer(Modifier.height(6.dp))
+                FaturaField(value = name, onValueChange = { name = it }, placeholder = "مثال: متجر البركة")
+                Spacer(Modifier.height(12.dp))
+                Text("رقم الهاتف", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+                Spacer(Modifier.height(6.dp))
+                FaturaField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    placeholder = "+961 70 000 000",
+                    style = FaturaType.monoMd.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr)
+                )
+                Spacer(Modifier.height(14.dp))
+                PrimaryButton(
+                    text = "حفظ الزبون",
+                    onClick = {
+                        if (name.isNotBlank()) {
+                            onAdd(Customer(name.trim(), phone.trim()))
+                            name = ""
+                            phone = ""
+                            adding = false
+                        }
+                    }
+                )
             }
         }
     }
