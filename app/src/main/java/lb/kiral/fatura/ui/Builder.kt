@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -77,6 +78,7 @@ fun BuilderScreen(
     onDraftChange: (Invoice) -> Unit,
     onPickCustomer: () -> Unit,
     onOpenInvoices: () -> Unit,
+    onOpenProducts: () -> Unit,
     onOpenSettings: () -> Unit,
     onPreview: () -> Unit
 ) {
@@ -258,12 +260,23 @@ fun BuilderScreen(
                 }
 
                 Spacer(Modifier.height(4.dp))
-                SecondaryButton(
-                    text = "إضافة صنف",
-                    onClick = { onDraftChange(draft.copy(items = draft.items + LineItem())) },
-                    modifier = Modifier.fillMaxWidth(),
-                    icon = Icons.Outlined.Add
-                )
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    SecondaryButton(
+                        text = "إضافة صنف",
+                        onClick = { onDraftChange(draft.copy(items = draft.items + LineItem())) },
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Outlined.Add
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    // Fills a line from the catalog instead of retyping a name and a price he has
+                    // already typed once.
+                    SecondaryButton(
+                        text = "من المنتجات",
+                        onClick = onOpenProducts,
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Outlined.Storefront
+                    )
+                }
                 // The form comes to rest above the tear line instead of ending on it: a row flush
                 // against the serration reads as a sliced row.
                 Spacer(Modifier.height(28.dp))

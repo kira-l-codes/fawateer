@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -346,23 +347,25 @@ fun FaturaBottomBar(
     onInvoices: () -> Unit,
     onCustomers: () -> Unit,
     onSettings: () -> Unit,
+    onProducts: () -> Unit,
     onNew: () -> Unit,
     invoicesSelected: Boolean = false,
     customersSelected: Boolean = false,
-    settingsSelected: Boolean = false
+    settingsSelected: Boolean = false,
+    productsSelected: Boolean = false
 ) {
     Box(modifier = Modifier.fillMaxWidth().background(Surface)) {
         Hairline()
-        // Five equal slots at a 20% pitch: three destinations, the action's own empty slot in the
-        // middle, and one empty slot at the end. That puts زبائن and الإعدادات the same distance from
-        // the centred action, which four slots could not do: there one of them sat close to the
-        // button and the other across a hole where it used to be.
+        // Five equal slots at a 20% pitch: four destinations and the action's own slot in the
+        // middle. Two destinations sit the same distance either side of the centred action and every
+        // gap is equal, which four slots could not do.
         Row(modifier = Modifier.fillMaxWidth().padding(top = 1.dp), verticalAlignment = Alignment.CenterVertically) {
             NavItem(Icons.Outlined.ReceiptLong, "الفواتير", invoicesSelected, onInvoices, Modifier.weight(1f))
             NavItem(Icons.Outlined.Group, "زبائن", customersSelected, onCustomers, Modifier.weight(1f))
             Spacer(Modifier.weight(1f))
+            // Read from the right: الفواتير، زبائن، the action، المنتجات، الإعدادات.
+            NavItem(Icons.Outlined.Storefront, "المنتجات", productsSelected, onProducts, Modifier.weight(1f))
             NavItem(Icons.Outlined.Settings, "الإعدادات", settingsSelected, onSettings, Modifier.weight(1f))
-            Spacer(Modifier.weight(1f))
         }
         // The action is centred on the bar itself, never on the row: its place comes from the bar's
         // own width, so it lands on the middle of the screen at every width and in either direction.

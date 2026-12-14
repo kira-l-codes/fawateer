@@ -36,7 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Screen { BUILDER, PREVIEW, CUSTOMERS, INVOICES, SETTINGS }
+private enum class Screen { BUILDER, PREVIEW, CUSTOMERS, INVOICES, SETTINGS, PRODUCTS }
 
 @Composable
 fun FaturaApp(store: Store, filesDir: File) {
@@ -47,6 +47,7 @@ fun FaturaApp(store: Store, filesDir: File) {
     var settings by remember { mutableStateOf(store.loadSettings()) }
     var invoices by remember { mutableStateOf(store.loadInvoices()) }
     var customers by remember { mutableStateOf(store.loadCustomers()) }
+    var products by remember { mutableStateOf(store.loadProducts()) }
     var notes by remember { mutableStateOf(store.loadNotes()) }
     var paper by remember { mutableStateOf(settings.paper) }
     var previewing by remember { mutableStateOf<Invoice?>(null) }
@@ -54,6 +55,8 @@ fun FaturaApp(store: Store, filesDir: File) {
     var update by remember { mutableStateOf<UpdateCheck.Release?>(null) }
     // True when the customer list was opened from the builder, so it can offer the way back to the draft.
     var customersFromBuilder by remember { mutableStateOf(false) }
+    // True when the catalog was opened from the builder, so a tap fills a line instead of editing.
+    var productsFromBuilder by remember { mutableStateOf(false) }
     // Where the last save put the PDF on the phone, so the sheet can offer to open it.
     var savedPdf by remember { mutableStateOf<Uri?>(null) }
     var saveFailed by remember { mutableStateOf(false) }
@@ -203,6 +206,10 @@ fun FaturaApp(store: Store, filesDir: File) {
                 screen = Screen.CUSTOMERS
             },
             onOpenInvoices = { screen = Screen.INVOICES },
+            onOpenProducts = {
+                productsFromBuilder = true
+                screen = Screen.PRODUCTS
+            },
             onOpenSettings = { screen = Screen.SETTINGS },
             onPreview = {
                 previewing = draft
@@ -312,6 +319,33 @@ fun FaturaApp(store: Store, filesDir: File) {
             onSettings = { screen = Screen.SETTINGS }
         )
 
+        Screen.PRODUCTS -> ProductsScreen(
+            products = products,
+            picking = productsFromBuilder,
+            draftMoney = draft.money,
+            onPick = { product ->
+                // The picked product becomes a line of its own, and an untouched empty line left
+                // over from the start of the draft is dropped rather than billed as a blank row.
+                val kept = draft.items.filterNot { it.name.isBlank() && it.unitPrice == 0.0 && it.desc.isBlank() }
+                draft = draft.copy(
+                    items = kept + LineItem(
+                        name = product.name,
+                        qty = 1,
+                        unitPrice = product.price,
+                        desc = product.unit
+                    )
+                )
+                productsFromBuilder = false
+                screen = Screen.BUILDER
+            },
+            onSave = { value, replaced -> products = store.saveProduct(value, replaced) },
+            onDelete = { products = store.deleteProduct(it) },
+            onBack = {
+                productsFromBuilder = false
+                screen = Screen.BUILDER
+            }
+        )
+
         Screen.SETTINGS -> SettingsScreen(
             settings = settings,
             notes = notes,
@@ -325,7 +359,7 @@ fun FaturaApp(store: Store, filesDir: File) {
         )
     }
     }
-    if (screen == Screen.INVOICES || screen == Screen.CUSTOMERS || screen == Screen.SETTINGS) {
+    if (screen == Screen.INVOICES || screen == Screen.CUSTOMERS || screen == Screen.SETTINGS || screen == Screen.PRODUCTS) {
         FaturaBottomBar(
             onInvoices = { screen = Screen.INVOICES },
             onCustomers = {
@@ -333,13 +367,18 @@ fun FaturaApp(store: Store, filesDir: File) {
                 screen = Screen.CUSTOMERS
             },
             onSettings = { screen = Screen.SETTINGS },
+            onProducts = {
+                productsFromBuilder = false
+                screen = Screen.PRODUCTS
+            },
             onNew = {
                 draft = emptyInvoice(settings)
                 screen = Screen.BUILDER
             },
             invoicesSelected = screen == Screen.INVOICES,
             customersSelected = screen == Screen.CUSTOMERS,
-            settingsSelected = screen == Screen.SETTINGS
+            settingsSelected = screen == Screen.SETTINGS,
+            productsSelected = screen == Screen.PRODUCTS
         )
     }
     }
