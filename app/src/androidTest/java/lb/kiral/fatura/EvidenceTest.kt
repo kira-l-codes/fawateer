@@ -468,7 +468,10 @@ class EvidenceTest {
     @Test
     fun sweepSkippedVersionDoesNotNag() {
         val store = Store(context.filesDir)
-        store.saveSettings(store.loadSettings().copy(skippedVersion = "0.2.4"))
+        // Skip the version the release check actually reports, not a hardcoded one: once a release
+        // is published, a stale number here fails for a reason that has nothing to do with skipping.
+        val releaseTag = lb.kiral.fatura.update.UpdateCheck.latest()?.tag ?: "0.3.0"
+        store.saveSettings(store.loadSettings().copy(skippedVersion = releaseTag))
         lb.kiral.fatura.update.UpdateCheck.localVersionOverride = "0.1.0"
         rule.activityRule.scenario.recreate()
         Thread.sleep(3000)
