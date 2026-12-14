@@ -72,8 +72,14 @@ class EvidenceTest {
     }
 
     /** Runs a shell command on the device and returns what it printed. */
+    /**
+     * Runs a command on the device through a shell, with a hard timeout and both streams captured.
+     * A stuck installer dialog must fail the test rather than hang the whole job.
+     */
     private fun readShell(ui: android.app.UiAutomation, command: String): String = runCatching {
-        android.os.ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(command))
+        val escaped = command.replace("'", "'\\''")
+        val wrapped = "timeout 90 sh -c '$escaped 2>&1'"
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(wrapped))
             .use { it.readBytes().toString(Charsets.UTF_8) }
     }.getOrDefault("")
 
@@ -329,7 +335,7 @@ class EvidenceTest {
     @Test
     fun sweepMaximumFontSize() {
         InstrumentationRegistry.getInstrumentation().uiAutomation
-            .executeShellCommand("settings put system font_scale 1.3")
+            .let { readShell(it, "settings put system font_scale 1.3") }
         Thread.sleep(1200)
         toList()
         capture("sweep-layout-1-list-max-font")
@@ -340,7 +346,7 @@ class EvidenceTest {
         tapDesc("فاتورة جديدة")
         capture("sweep-layout-4-builder-max-font")
         InstrumentationRegistry.getInstrumentation().uiAutomation
-            .executeShellCommand("settings put system font_scale 1.0")
+            .let { readShell(it, "settings put system font_scale 1.0") }
         Thread.sleep(600)
     }
 
@@ -435,13 +441,13 @@ class EvidenceTest {
         // The package installer runs as its own user and cannot read our external files folder, so
         // the APK goes to a place the shell and the installer can both read.
         val staged = "/data/local/tmp/install-check.apk"
-        val copy = readShell(ui, "sh -c 'cp ${shared.absolutePath} $staged && chmod 644 $staged && ls -l $staged 2>&1'")
+        val copy = readShell(ui, "cp ${shared.absolutePath} $staged && chmod 644 $staged && ls -l $staged")
         mark("staged=${copy.trim().replace("\n", " | ")}")
 
         val started = readShell(
             ui,
-            "sh -c 'am start -a android.intent.action.VIEW -d file://$staged " +
-                "-t application/vnd.android.package-archive 2>&1'"
+            "am start -a android.intent.action.VIEW -d file://$staged " +
+                "-t application/vnd.android.package-archive"
         )
         mark("am-start=${started.trim().replace("\n", " | ")}")
 
@@ -476,7 +482,7 @@ class EvidenceTest {
         // If the intent route did not finish the job, the plain package-manager route says whether
         // the APK installs at all on this emulator.
         if (after <= before) {
-            val pmInstall = readShell(ui, "sh -c 'pm install -r -t $staged 2>&1'")
+            val pmInstall = readShell(ui, "pm install -r -t $staged")
             mark("pm-install=${pmInstall.trim().replace("\n", " | ")}")
             Thread.sleep(4000)
             runCatching { after = pm.getPackageInfo(target, 0).lastUpdateTime }
