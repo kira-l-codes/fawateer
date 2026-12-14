@@ -287,12 +287,14 @@ class EvidenceTest {
             Thread.sleep(800)
         }
 
-        step("6-saved-list", "ابحث برقم الفاتورة أو اسم الزبون") {
-            tap("حفظ")
-            Thread.sleep(700)
-            // A saved document goes back to the list; if a confirm is in the way, take it.
-            runCatching { rule.onAllNodesWithText("حفظ").onLast().performClick() }
-            Thread.sleep(900)
+        step("6-saved-downloads", "تم حفظ الملف في التنزيلات") {
+            tap("حفظ PDF")
+            Thread.sleep(1500)
+        }
+
+        step("6b-saved-list", "ابحث برقم الفاتورة أو اسم الزبون") {
+            tapDesc("رجوع")
+            Thread.sleep(1000)
         }
 
         step("7-settings", "حول التطبيق") {
@@ -346,6 +348,30 @@ class EvidenceTest {
         assertTrue("the invoices list is on screen", onScreen("ابحث برقم الفاتورة أو اسم الزبون"))
         capture("6-saved-list-v024")
         assertTrue("the capture was written", File(evidenceDir(), "6-saved-list-v024.png").exists())
+    }
+
+    /** True when a file with this name prefix is really in the phone's Downloads folder. */
+    private fun downloadsHave(prefix: String): Boolean = runCatching {
+        val cursor = context.contentResolver.query(
+            android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            arrayOf(android.provider.MediaStore.MediaColumns.DISPLAY_NAME),
+            null, null, null
+        ) ?: return false
+        cursor.use {
+            val column = it.getColumnIndex(android.provider.MediaStore.MediaColumns.DISPLAY_NAME)
+            while (it.moveToNext()) {
+                val name = it.getString(column) ?: continue
+                if (name.startsWith(prefix)) return true
+            }
+        }
+        false
+    }.getOrDefault(false)
+
+    /** Holds a row down by the customer name it shows, which is what opens its actions. */
+    private fun holdRow(text: String) {
+        rule.onAllNodesWithText(text).onFirst().performTouchInput { longClick() }
+        rule.waitForIdle()
+        Thread.sleep(600)
     }
 
     // ---------------------------------------------------------------- sweep
@@ -657,6 +683,73 @@ class EvidenceTest {
         }
         globalBack()
         Thread.sleep(1000)
+    }
+
+    @Test
+    fun sweepEditDeleteAndDocumentTypes() {
+        toList()
+        val store = Store(context.filesDir)
+        val before = store.loadInvoices()
+        assertTrue("the seed is on the phone", before.size >= 5)
+
+        // Edit keeps the same invoice: hold its row, take تعديل, change the customer, save it back.
+        holdRow("بقالة الأمل")
+        capture("12-row-actions")
+        tap("تعديل")
+        Thread.sleep(900)
+        assertTrue("the builder opened for the edit", onScreen("اختيار زبون"))
+        tap("اختيار زبون")
+        Thread.sleep(600)
+        runCatching { rule.onAllNodesWithText("سوبرماركت النور").onFirst().performTouchInput { click() } }
+        Thread.sleep(800)
+        runCatching { rule.onAllNodesWithText("معاينة الفاتورة").onFirst().performScrollTo() }
+        Thread.sleep(300)
+        tap("معاينة الفاتورة")
+        Thread.sleep(900)
+        capture("13-edit-preview")
+        tap("حفظ PDF")
+        Thread.sleep(1500)
+        capture("14-edit-saved-bar")
+        assertTrue("the saved bar is on screen", onScreen("تم حفظ الملف في التنزيلات"))
+        assertTrue("the PDF is really in Downloads", downloadsHave("فاتورة"))
+        runCatching { tapDesc("رجوع") }
+        Thread.sleep(1000)
+        capture("15-list-after-edit")
+        val after = store.loadInvoices()
+        assertTrue("the edit did not make a second invoice", after.size == before.size)
+        assertTrue(
+            "the same invoice carries the changed customer",
+            after.any { it.number == 42 && it.customer.name == "سوبرماركت النور" }
+        )
+        assertTrue("only one invoice carries that number", after.count { it.number == 42 } == 1)
+
+        // Delete removes one and leaves the rest.
+        holdRow("ميني ماركت الصفا")
+        capture("16-row-actions-delete")
+        tap("حذف")
+        Thread.sleep(700)
+        capture("17-delete-confirm")
+        runCatching { rule.onAllNodesWithText("حذف").onLast().performClick() }
+        Thread.sleep(1000)
+        capture("18-list-after-delete")
+        val left = store.loadInvoices()
+        assertTrue("the deleted invoice is gone", left.none { it.number == 38 })
+        assertTrue("the other invoices are still there", left.size == after.size - 1)
+
+        // A quote's sheet says عرض سعر and رقم العرض, and carries the amount due.
+        tapDesc("فاتورة جديدة")
+        Thread.sleep(700)
+        runCatching { rule.onAllNodesWithText("عرض سعر").onFirst().performTouchInput { click() } }
+        Thread.sleep(700)
+        runCatching { rule.onAllNodesWithText("معاينة عرض سعر").onFirst().performScrollTo() }
+        Thread.sleep(300)
+        runCatching { tap("معاينة عرض سعر") }
+        Thread.sleep(900)
+        capture("19-quote-sheet")
+        assertTrue("the quote sheet names the quote number", onScreen("رقم العرض"))
+        assertTrue("the amount due row is on the quote", onScreen("المبلغ المستحق"))
+        runCatching { tapDesc("رجوع") }
+        Thread.sleep(600)
     }
 
     companion object {
