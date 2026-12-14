@@ -35,6 +35,11 @@ class Store(private val dir: File) {
     /** Files that exist but neither they nor their `.bak` can be read: writing over them loses data. */
     private val damaged = mutableSetOf<String>()
 
+    /** Files written by a newer version of the app: they are not ours to read, and not ours to replace. */
+    private val newer = mutableSetOf<String>()
+
+    fun newerFiles(): Set<String> = newer.toSet()
+
     fun recoveredFiles(): Set<String> = recovered.toSet()
 
     fun damagedFiles(): Set<String> = damaged.toSet()
@@ -323,12 +328,22 @@ class Store(private val dir: File) {
         return when (root) {
             // A file written before the format marker was a bare array; it still reads.
             is JSONArray -> root
-            is JSONObject -> root.optJSONArray("items")
+            is JSONObject -> root.optJSONArray("items") ?: run {
+                // An object with no records under it is not an empty list: it is a shape this app
+                // does not know, and writing over it would throw away whatever it does hold.
+                damaged += file.name
+                null
+            }
             else -> null
         }
     }
 
-    private fun readObject(file: File): JSONObject? = readRoot(file) as? JSONObject
+    private fun readObject(file: File): JSONObject? {
+        val root = readRoot(file) ?: return null
+        if (root is JSONObject) return root
+        damaged += file.name
+        return null
+    }
 
     /**
      * The root of a data file: the file itself, then its `.bak`. A root that is not an object or an
@@ -338,7 +353,16 @@ class Store(private val dir: File) {
         val text = readText(file)
         if (text != null) {
             val root = rootOf(text)
-            if (root != null) return root
+            if (root != null) {
+                if (formatOf(root) > FORMAT) {
+                    // A file from a newer app. Reading it half-way and then writing our older shape
+                    // over it is how a newer file gets stranded, and the `.bak` beside it is older
+                    // still, so there is nothing here worth falling back to.
+                    newer += file.name
+                    return null
+                }
+                return root
+            }
         }
         if (!file.exists()) return null
         val fromBackup = readText(File(file.parentFile, file.name + ".bak"))?.let { rootOf(it) }
@@ -346,8 +370,23 @@ class Store(private val dir: File) {
             damaged += file.name
             return null
         }
+        if (formatOf(fromBackup) > FORMAT) {
+            // The copy is from a newer app too. Neither is ours to read or to write over.
+            newer += file.name
+            return null
+        }
         recovered += file.name
         return fromBackup
+    }
+
+    /**
+     * Which shape wrote this file. A bare array is from before the marker, which is format 0; an
+     * object without a marker is a settings file from 0.6.8 and earlier, which is 0 as well.
+     */
+    private fun formatOf(root: Any?): Int = when (root) {
+        is JSONObject -> root.optInt("format", 0)
+        is JSONArray -> 0
+        else -> 0
     }
 
     private fun rootOf(text: String): Any? {
@@ -373,8 +412,8 @@ class Store(private val dir: File) {
      * not happen, and for an invoice that is a document the salesman thinks he has and does not.
      */
     private fun writeText(file: File, text: String): Boolean {
-        // Writing over a file that cannot be read and has no readable backup is how the data are lost.
-        if (file.name in damaged) return false
+        // Writing over a file that cannot be read, or one a newer app wrote, is how data are lost.
+        if (file.name in damaged || file.name in newer) return false
         val temp = File(file.parentFile, file.name + ".tmp")
         val backup = File(file.parentFile, file.name + ".bak")
         val backupTemp = File(file.parentFile, file.name + ".bak.tmp")
