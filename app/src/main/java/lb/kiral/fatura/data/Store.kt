@@ -211,7 +211,9 @@ class Store(private val dir: File) {
                     name = json.optString("name"),
                     price = json.optDouble("price", 0.0),
                     unit = json.optString("unit", ""),
-                    money = runCatching { Money.valueOf(json.optString("money")) }.getOrDefault(Money.USD)
+                    money = runCatching { Money.valueOf(json.optString("money")) }.getOrDefault(Money.USD),
+                    // A catalog written before the description existed reads back with an empty one.
+                    desc = json.optString("desc", "")
                 )
             }
         }.getOrDefault(emptyList())
@@ -239,6 +241,7 @@ class Store(private val dir: File) {
                     .put("price", product.price)
                     .put("unit", product.unit)
                     .put("money", product.money.name)
+                    .put("desc", product.desc)
             )
         }
         return withFormat(array)

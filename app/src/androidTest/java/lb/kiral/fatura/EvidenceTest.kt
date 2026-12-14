@@ -383,6 +383,23 @@ class EvidenceTest {
             val head = file.inputStream().use { input -> ByteArray(5).also { input.read(it) } }
             assertTrue("$label starts with a PDF header", String(head) == "%PDF-")
         }
+
+        // A sheet where one line describes itself and the next does not, at both paper sizes, so the
+        // page can be opened and looked at: the empty line must draw nothing at all, no stray line
+        // and no gap, in either the table style or the wrapped one.
+        val mixed = invoice.copy(
+            items = listOf(
+                LineItem("دهان بلاستيك أبيض 20 لتر", 2, 35.0, "دهان مائي للجدران الداخلية · علبة"),
+                LineItem("رول دهان 25 سم", 1, 4.0),
+                LineItem("فرشاة 4 إنش", 2, 2.5, "قطعة")
+            )
+        )
+        listOf("mixed-a4" to PaperSize.A4, "mixed-80mm" to PaperSize.RECEIPT_80).forEach { (label, size) ->
+            val file = PdfActions.write(context, mixed, settings, size)
+            File(evidenceDir(), "invoice-$label.pdf").writeBytes(file.readBytes())
+            val head = file.inputStream().use { input -> ByteArray(5).also { input.read(it) } }
+            assertTrue("$label starts with a PDF header", String(head) == "%PDF-")
+        }
     }
 
     /**
@@ -483,7 +500,8 @@ class EvidenceTest {
     fun sweepProducts() {
         val store = Store(context.filesDir)
         listOf(
-            Product("دهان بلاستيك أبيض 20 لتر", 35.0, "علبة", Money.USD),
+            // The first one describes itself, so the line it becomes shows the description it carried.
+            Product("دهان بلاستيك أبيض 20 لتر", 35.0, "علبة", Money.USD, "دهان مائي للجدران الداخلية"),
             Product("دهان بلاستيك كريمي 20 لتر", 38.0, "علبة", Money.USD),
             Product("سيلر مائي 18 لتر", 22.0, "علبة", Money.USD),
             Product("تنر 4 لتر", 9.0, "علبة", Money.USD),
@@ -516,6 +534,11 @@ class EvidenceTest {
         runCatching { rule.onAllNodesWithText("دهان بلاستيك أبيض 20 لتر").onFirst().performScrollTo() }
         rule.waitForIdle()
         capture("products-3-picked")
+        // The line's own description is the point of this change, and it sits under the name, so one
+        // more frame is taken with it in view: the description it carried, then the unit it is sold by.
+        runCatching { rule.onAllNodesWithText("دهان مائي للجدران الداخلية · علبة").onFirst().performScrollTo() }
+        rule.waitForIdle()
+        capture("products-10-picked-description")
         // And a second frame one step lower, so the same row and the total are both in the picture.
         runCatching { rule.onAllNodesWithText("الإجمالي").onFirst().performScrollTo() }
         rule.waitForIdle()
@@ -538,16 +561,26 @@ class EvidenceTest {
         // The catalog's search field is still in the tree behind the sheet, so the editable fields
         // are: search, the name, then the price. Typing into the wrong one filled the name with the
         // price and left the price empty in the first attempt at this capture.
+        // With the description field in, the editable fields are: search, the name, the description,
+        // the price, then the unit.
         val fields = rule.onAllNodes(hasSetTextAction())
         fields[1].performTextInput("دهان أبيض 20 لتر")
         rule.waitForIdle()
-        fields[2].performTextInput("35")
+        fields[3].performTextInput("35")
         rule.waitForIdle()
         // Captured with the keyboard deliberately up: the picture is the proof that the action is
         // still on screen while typing.
         capture("products-6-sheet-keyboard")
         Espresso.closeSoftKeyboard()
         rule.waitForIdle()
+
+        // The description is optional, and this is what it looks like filled: the field sits under
+        // the name, in the same shape as the line's own description.
+        fields[2].performTextInput("عبوة 20 لتر، أبيض مطفي")
+        rule.waitForIdle()
+        Espresso.closeSoftKeyboard()
+        rule.waitForIdle()
+        capture("products-9-sheet-described")
     }
 
     /**

@@ -246,6 +246,19 @@ private fun ProductRow(product: Product, onClick: () -> Unit, onLongClick: () ->
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Right
             )
+            // Only when there is one: an empty description is a product with nothing to say, not a
+            // blank line to look at.
+            if (product.desc.isNotBlank()) {
+                Text(
+                    product.desc,
+                    style = FaturaType.small,
+                    color = Muted,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Right,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
         Spacer(Modifier.width(12.dp))
         Text(
@@ -301,6 +314,7 @@ private fun ProductSheet(
     onSave: (Product, Product?) -> Unit
 ) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
+    var desc by remember { mutableStateOf(initial?.desc ?: "") }
     var priceText by remember { mutableStateOf(if (initial == null || initial.price == 0.0) "" else trimNumber(initial.price)) }
     var unit by remember { mutableStateOf(initial?.unit ?: "") }
     var currency by remember { mutableStateOf(initial?.money ?: money) }
@@ -341,6 +355,13 @@ private fun ProductSheet(
                 Text("الاسم", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
                 Spacer(Modifier.height(6.dp))
                 FaturaField(value = name, onValueChange = { name = it }, placeholder = "مثال: دهان أبيض 20 لتر")
+
+                Spacer(Modifier.height(12.dp))
+                // Optional, and it is the line that appears under the name on the invoice, the same
+                // way a line item already has one. Left empty, the sheet prints nothing there.
+                Text("الوصف", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+                Spacer(Modifier.height(6.dp))
+                FaturaField(value = desc, onValueChange = { desc = it }, placeholder = "اختياري، مثال: عبوة 20 لتر")
 
                 Spacer(Modifier.height(12.dp))
                 // The currency sits on the label line, next to the word it belongs to, so the price
@@ -409,7 +430,8 @@ private fun ProductSheet(
                                         name = clean,
                                         price = priceText.toDoubleOrNull() ?: 0.0,
                                         unit = unit.trim(),
-                                        money = currency
+                                        money = currency,
+                                        desc = desc.trim()
                                     ),
                                     initial
                                 )

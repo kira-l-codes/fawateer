@@ -239,4 +239,21 @@ class StoreWriteTest {
         assertFalse(store.saveSettings(store.loadSettings().copy(businessName = "متجر")))
         assertEquals(newer, File(d, "settings.json").readText())
     }
+
+    @Test
+    fun aProductKeepsItsDescriptionAndAnOlderCatalogStillLoads() {
+        val store = Store(dir)
+
+        store.saveProduct(Product(name = "دهان أبيض", price = 35.0, unit = "علبة", desc = "عبوة 20 لتر، أبيض مطفي"))
+
+        assertEquals("the description is part of the product", "عبوة 20 لتر، أبيض مطفي", store.loadProducts()[0].desc)
+
+        // A catalog written before the field existed reads back with an empty description.
+        File(dir, "products.json").writeText(
+            """{"format":1,"items":[{"name":"صنف قديم","price":2.0,"unit":"كغ","money":"USD"}]}"""
+        )
+        val older = Store(dir).loadProducts()
+        assertEquals(1, older.size)
+        assertEquals("an old product has no description, and that is normal", "", older[0].desc)
+    }
 }
