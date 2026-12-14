@@ -5,10 +5,10 @@ import java.util.Date
 import java.util.Locale
 
 /** The three documents the app produces. Each has its own title on the PDF and its own number sequence. */
-enum class DocType(val title: String, val numberPrefix: String) {
-    INVOICE("فاتورة", "INV"),
-    QUOTE("عرض سعر", "QT"),
-    RECEIPT("إيصال استلام", "RCP")
+enum class DocType(val title: String, val numberPrefix: String, val numberLabel: String) {
+    INVOICE("فاتورة", "INV", "رقم الفاتورة"),
+    QUOTE("عرض سعر", "QT", "رقم العرض"),
+    RECEIPT("إيصال استلام", "RCP", "رقم الإيصال")
 }
 
 enum class Money(val code: String, val label: String) {
