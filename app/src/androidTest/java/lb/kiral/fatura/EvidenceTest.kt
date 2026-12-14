@@ -453,7 +453,7 @@ class EvidenceTest {
             if (button != null) {
                 shot("installer-confirm")
                 mark("confirm-found-${attempt}")
-                clicked = runCatching { button.click() }.let { it.isSuccess && it.getOrDefault(false) }
+                clicked = runCatching { button.click() }.isSuccess
                 mark("confirm-clicked=$clicked")
                 break
             }
