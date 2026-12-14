@@ -54,6 +54,9 @@ fun FaturaApp(store: Store, filesDir: File) {
     var update by remember { mutableStateOf<UpdateCheck.Release?>(null) }
     // True when the customer list was opened from the builder, so it can offer the way back to the draft.
     var customersFromBuilder by remember { mutableStateOf(false) }
+    // Where the last save put the PDF on the phone, so the sheet can offer to open it.
+    var savedPdf by remember { mutableStateOf<Uri?>(null) }
+    var saveFailed by remember { mutableStateOf(false) }
 
     var downloading by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf(0f) }
@@ -88,6 +91,19 @@ fun FaturaApp(store: Store, filesDir: File) {
     fun persistSettings(updated: Settings) {
         settings = updated
         store.saveSettings(updated)
+    }
+
+    if (saveFailed) {
+        AlertDialog(
+            onDismissRequest = { saveFailed = false },
+            containerColor = Surface,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(Dimens.cardRadius),
+            title = { Text("ما نزل الملف", style = FaturaType.headlineMd) },
+            text = { Text("ما قدرنا نحفظ الـ PDF بالتنزيلات. جرّب مرة تانية.", style = FaturaType.bodyMd, color = Muted) },
+            confirmButton = {
+                TextButton(onClick = { saveFailed = false }) { Text("حسناً", style = FaturaType.labelLg, color = Orange) }
+            }
+        )
     }
 
     update?.let { release ->
@@ -190,6 +206,7 @@ fun FaturaApp(store: Store, filesDir: File) {
             onOpenSettings = { screen = Screen.SETTINGS },
             onPreview = {
                 previewing = draft
+                savedPdf = null
                 screen = Screen.PREVIEW
             }
         )
@@ -212,17 +229,33 @@ fun FaturaApp(store: Store, filesDir: File) {
                     val file = PdfActions.write(filesDir, invoice, settings, paper)
                     PdfActions.print(context, file, invoice.label, paper)
                 },
-                onSave = {
-                    val saved = store.saveInvoice(invoice)
-                    val numbers = settings.nextNumbers.toMutableMap()
-                    numbers[saved.type] = saved.number + 1
-                    persistSettings(settings.copy(nextNumbers = numbers))
-                    invoices = store.loadInvoices()
-                    draft = emptyInvoice(settings.copy(nextNumbers = numbers))
-                    previewing = null
-                    screen = Screen.INVOICES
+                onSavePdf = {
+                    val file = PdfActions.write(filesDir, invoice, settings, paper)
+                    val uri = PdfActions.saveToDownloads(context, file, PdfActions.downloadName(invoice))
+                    if (uri == null) {
+                        saveFailed = true
+                    } else {
+                        // The record is kept in the same tap: a PDF on the phone with nothing in the
+                        // list is a document he cannot find again.
+                        val wasNew = invoice.id.isBlank()
+                        val saved = store.saveInvoice(invoice)
+                        if (wasNew) {
+                            val numbers = settings.nextNumbers.toMutableMap()
+                            numbers[saved.type] = saved.number + 1
+                            persistSettings(settings.copy(nextNumbers = numbers))
+                            draft = emptyInvoice(settings.copy(nextNumbers = numbers))
+                        }
+                        invoices = store.loadInvoices()
+                        previewing = saved
+                        savedPdf = uri
+                    }
                 },
-                onBack = { screen = Screen.BUILDER }
+                savedPdf = savedPdf,
+                onOpenSavedPdf = { savedPdf?.let { PdfActions.open(context, it) } },
+                onBack = {
+                    // Back from a saved document goes to the list it now belongs to.
+                    screen = if ((previewing ?: draft).id.isNotBlank()) Screen.INVOICES else Screen.BUILDER
+                }
             )
         }
 
@@ -255,7 +288,21 @@ fun FaturaApp(store: Store, filesDir: File) {
             onOpen = { invoice ->
                 previewing = invoice
                 paper = settings.paper
+                savedPdf = null
                 screen = Screen.PREVIEW
+            },
+            onEdit = { invoice ->
+                // The same invoice goes into the builder with its id, so saving writes it back
+                // instead of making a second copy.
+                draft = invoice
+                previewing = null
+                savedPdf = null
+                screen = Screen.BUILDER
+            },
+            onDelete = { invoice ->
+                store.deleteInvoice(invoice.id)
+                invoices = store.loadInvoices()
+                if (previewing?.id == invoice.id) previewing = null
             },
             onNew = {
                 draft = emptyInvoice(settings)
