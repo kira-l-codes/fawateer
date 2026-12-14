@@ -351,7 +351,10 @@ class EvidenceTest {
         rule.activityRule.scenario.recreate()
         Thread.sleep(3000)
         rule.waitForIdle()
-        assertTrue("the update card appeared", onScreen("تحديث"))
+        org.junit.Assume.assumeTrue(
+            "the release check did not answer this run, so there is no card to capture",
+            onScreen("تحديث")
+        )
         capture("sweep-update-1-card")
 
         tap("تحديث")
@@ -426,6 +429,77 @@ class EvidenceTest {
         runCatching { ui.executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES deny").close() }
         globalBack()
         lb.kiral.fatura.update.UpdateCheck.localVersionOverride = null
+    }
+
+    @Test
+    fun sweepInstallerOpens() {
+        // No network here: the APK this build is installed from stands in for the download, so the
+        // only thing under test is the hand-off from our card to the phone's own installer.
+        val installed = File(context.applicationInfo.sourceDir)
+        assertTrue("the installed APK is readable", installed.exists() && installed.length() > 100_000)
+        val cacheDir = File(context.cacheDir, "updates").apply { mkdirs() }
+        val apk = File(cacheDir, "fawateer-update.apk")
+        installed.copyTo(apk, overwrite = true)
+
+        val archive = context.packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
+        val installIntent = Intent(Intent.ACTION_VIEW).setDataAndType(
+            androidx.core.content.FileProvider.getUriForFile(context, "lb.kiral.fatura.fileprovider", apk),
+            "application/vnd.android.package-archive"
+        )
+        val resolver = context.packageManager.resolveActivity(installIntent, 0)
+        FileOutputStream(File(evidenceDir(), "installer-facts.txt")).use { out ->
+            out.write(
+                ("apk=${apk.length()}\npackage=${archive?.packageName}\nversionName=${archive?.versionName}\n" +
+                    "installer=${resolver?.activityInfo?.packageName}/${resolver?.activityInfo?.name}\n").toByteArray()
+            )
+        }
+        assertTrue(
+            "the install intent lands on the system installer",
+            resolver?.activityInfo?.packageName?.contains("packageinstaller") == true
+        )
+
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        runCatching { ui.executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES allow").close() }
+        Thread.sleep(1500)
+        System.gc()
+
+        val shooting = java.util.concurrent.atomic.AtomicBoolean(true)
+        val frames = java.util.concurrent.atomic.AtomicInteger(0)
+        val shooter = Thread {
+            var n = 0
+            while (shooting.get() && n < 16) {
+                val shot = runCatching { ui.takeScreenshot() }.getOrNull()
+                if (shot != null) {
+                    runCatching {
+                        FileOutputStream(File(evidenceDir(), "installer-frame-%02d.png".format(n))).use {
+                            shot.compress(Bitmap.CompressFormat.PNG, 100, it)
+                        }
+                        frames.incrementAndGet()
+                    }
+                }
+                n++
+                Thread.sleep(300)
+            }
+        }
+        shooter.isDaemon = true
+        shooter.start()
+        FileOutputStream(File(evidenceDir(), "installer-step.txt")).use { it.write("calling install\n".toByteArray()) }
+        runCatching { lb.kiral.fatura.update.Updater.install(context, apk) }
+        FileOutputStream(File(evidenceDir(), "installer-step.txt"), true).use { it.write("install returned\n".toByteArray()) }
+        Thread.sleep(1000)
+        runCatching {
+            FileOutputStream(File(evidenceDir(), "installer-focus.txt")).use {
+                it.write(readShell(ui, "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").toByteArray())
+            }
+        }
+        Thread.sleep(2500)
+        shooting.set(false)
+        runCatching { shooter.join(5000) }
+        FileOutputStream(File(evidenceDir(), "installer-step.txt"), true).use {
+            it.write("frames=${frames.get()}\n".toByteArray())
+        }
+        runCatching { ui.executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES deny").close() }
+        globalBack()
     }
 
     @Test
