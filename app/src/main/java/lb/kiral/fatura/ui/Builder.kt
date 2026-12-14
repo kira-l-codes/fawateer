@@ -235,6 +235,11 @@ fun BuilderScreen(
                             items[index] = item.copy(name = name)
                             onDraftChange(draft.copy(items = items))
                         },
+                        onDesc = { description ->
+                            val items = draft.items.toMutableList()
+                            items[index] = item.copy(desc = description)
+                            onDraftChange(draft.copy(items = items))
+                        },
                         onQty = { qty ->
                             val items = draft.items.toMutableList()
                             items[index] = item.copy(qty = qty.coerceAtLeast(1))
@@ -275,7 +280,12 @@ fun BuilderScreen(
                 )
             }
 
-            TotalsBar(draft = draft, onDraftChange = onDraftChange, onPreview = onPreview)
+            TotalsBar(
+                draft = draft,
+                onDraftChange = onDraftChange,
+                onPreview = onPreview,
+                showPaid = settings.sheet.paidRows
+            )
         }
 
         if (showDate) {
@@ -301,7 +311,12 @@ fun BuilderScreen(
 }
 
 @Composable
-private fun TotalsBar(draft: Invoice, onDraftChange: (Invoice) -> Unit, onPreview: () -> Unit) {
+private fun TotalsBar(
+    draft: Invoice,
+    onDraftChange: (Invoice) -> Unit,
+    onPreview: () -> Unit,
+    showPaid: Boolean = false
+) {
     Column(modifier = Modifier.fillMaxWidth().background(Surface)) {
         SerratedEdge(color = Paper)
         Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)) {
@@ -323,6 +338,25 @@ private fun TotalsBar(draft: Invoice, onDraftChange: (Invoice) -> Unit, onPrevie
                     imeAction = androidx.compose.ui.text.input.ImeAction.Done
                 )
             }
+            if (showPaid) {
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text("المدفوع", style = FaturaType.bodyMd, color = Muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
+                    FaturaField(
+                        value = if (draft.paid == 0.0) "" else draft.paid.toString(),
+                        onValueChange = { text -> onDraftChange(draft.copy(paid = text.toDoubleOrNull() ?: 0.0)) },
+                        placeholder = "0",
+                        modifier = Modifier.width(88.dp),
+                        style = FaturaType.monoMd,
+                        prefix = if (draft.money == Money.USD) "$" else "ل.ل"
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text("الرصيد المستحق", style = FaturaType.bodyMd, color = Muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
+                    Text(formatMoneyUi(draft.balance, draft.money), style = FaturaType.bodyMd)
+                }
+            }
             Spacer(Modifier.height(10.dp))
             Hairline()
             Spacer(Modifier.height(10.dp))
@@ -343,6 +377,7 @@ private fun ItemCard(
     onName: (String) -> Unit,
     onQty: (Int) -> Unit,
     onPrice: (Double) -> Unit,
+    onDesc: (String) -> Unit,
     onDelete: () -> Unit
 ) {
     FaturaCard(padding = PaddingValues(12.dp)) {
@@ -361,6 +396,14 @@ private fun ItemCard(
                 modifier = Modifier.weight(1f)
             )
         }
+        Spacer(Modifier.height(6.dp))
+        FaturaField(
+            value = item.desc,
+            onValueChange = onDesc,
+            placeholder = "الوصف (اختياري)",
+            modifier = Modifier.fillMaxWidth(),
+            style = FaturaType.bodyMd
+        )
         Spacer(Modifier.height(10.dp))
         Hairline()
         Spacer(Modifier.height(10.dp))

@@ -47,6 +47,8 @@ import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -81,7 +83,10 @@ import lb.kiral.fatura.Customer
 import lb.kiral.fatura.DocType
 import lb.kiral.fatura.Invoice
 import lb.kiral.fatura.Money
+import lb.kiral.fatura.DEFAULT_TERMS
 import lb.kiral.fatura.PaperSize
+import lb.kiral.fatura.SheetStyle
+import lb.kiral.fatura.SheetTemplate
 import lb.kiral.fatura.data.Settings
 import lb.kiral.fatura.pdf.InvoicePdf
 import lb.kiral.fatura.formatDate
@@ -241,225 +246,16 @@ fun PreviewScreen(
 
 @Composable
 private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize) {
-    val compact = paper == PaperSize.RECEIPT_80
-    val pageShape = RoundedCornerShape(Dimens.cardRadius)
-    Column(
+    // Drawn by the same renderer that writes the PDF: one drawing, so the preview and the printed
+    // page cannot show different things.
+    SheetPreview(
+        invoice = invoice,
+        settings = settings,
+        paper = paper,
         modifier = Modifier
-            .fillMaxWidth(if (compact) 0.82f else 1f)
-            .clip(pageShape)
-            .background(Surface)
-            .padding(if (compact) 12.dp else 16.dp)
-    ) {
-        // The band prints the document's own word, so a quote never passes for an invoice.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(Dimens.chipRadius))
-                .background(Navy)
-                .padding(vertical = if (compact) 8.dp else 11.dp)
-        ) {
-            Text(
-                invoice.type.title,
-                style = if (compact) FaturaType.titleMd else FaturaType.headlineMd,
-                color = Surface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        val shopBlock: @Composable (Modifier) -> Unit = { blockModifier ->
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = blockModifier) {
-                val logo = remember(settings.logoPath) {
-                    if (settings.logoPath.isBlank()) null
-                    else runCatching { BitmapFactory.decodeFile(settings.logoPath) }.getOrNull()
-                }
-                val logoSize = if (compact) 30.dp else 40.dp
-                if (logo != null) {
-                    Image(
-                        painter = BitmapPainter(logo.asImageBitmap()),
-                        contentDescription = "الشعار",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(logoSize).clip(RoundedCornerShape(Dimens.chipRadius))
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(logoSize)
-                            .drawBehind {
-                                drawCircle(
-                                    color = Muted.copy(alpha = 0.55f),
-                                    radius = size.minDimension / 2f - 1.dp.toPx(),
-                                    style = Stroke(
-                                        width = 1.dp.toPx(),
-                                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
-                                    )
-                                )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Outlined.Storefront,
-                            contentDescription = null,
-                            tint = Muted,
-                            modifier = Modifier.size(if (compact) 15.dp else 18.dp)
-                        )
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        settings.businessName.ifBlank { invoice.type.title },
-                        style = if (compact) FaturaType.titleMd else FaturaType.titleLg,
-                        textAlign = TextAlign.Right,
-                        modifier = Modifier.fillMaxWidth(),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (settings.phone.isNotBlank()) {
-                        // One line, always. A shop phone split mid-number is the first thing a
-                        // customer notices, so it shrinks rather than wraps.
-                        Text(
-                            ltr(settings.phone),
-                            style = FaturaType.small,
-                            color = Muted,
-                            textAlign = TextAlign.Right,
-                            modifier = Modifier.fillMaxWidth(),
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Visible
-                        )
-                    }
-                }
-            }
-        }
-        val detailTable: @Composable (Modifier) -> Unit = { tableModifier ->
-            Column(modifier = tableModifier.border(1.dp, Line, RoundedCornerShape(Dimens.chipRadius))) {
-                    SheetDetailRow(invoice.type.numberLabel, ltr(invoice.number.toString().padStart(4, '0')), compact)
-                    Hairline()
-                    SheetDetailRow("التاريخ", ltr(formatDate(invoice.date)), compact)
-                    Hairline()
-                    // The same number as the total below it, on every document.
-                    SheetDetailRow("المبلغ المستحق", formatMoneyUi(invoice.total, invoice.money), compact)
-            }
-        }
-        // The shop block and the details table never share one line. At both paper widths a table
-        // wide enough for «المبلغ المستحق» leaves the shop's own name cut in half, so the table sits
-        // under the shop at full width, the way the printed page lays it out.
-        Column {
-            shopBlock(Modifier.fillMaxWidth())
-            Spacer(Modifier.height(10.dp))
-            detailTable(Modifier.fillMaxWidth())
-        }
-        Spacer(Modifier.height(12.dp))
-        Hairline()
-        Spacer(Modifier.height(12.dp))
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Subtle, RoundedCornerShape(Dimens.fieldRadius))
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-        ) {
-            Text("الزبون", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
-            Text(
-                invoice.customer.name.ifBlank { "بلا زبون" },
-                style = FaturaType.titleMd,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Right
-            )
-            if (invoice.customer.phone.isNotBlank()) {
-                Text(
-                    ltr(invoice.customer.phone),
-                    style = FaturaType.bodyMd,
-                    color = Muted,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Right
-                )
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-
-        if (compact) {
-            invoice.items.forEach { item ->
-                Text(item.name, style = FaturaType.bodyMd, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
-                Row(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-                    Text(
-                        ltr(item.qty.toString()) + " × " + formatMoneyUi(item.unitPrice, invoice.money),
-                        style = FaturaType.bodyMd,
-                        color = Muted,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(formatMoneyUi(item.total, invoice.money), style = FaturaType.bodyMd)
-                }
-                Hairline()
-            }
-        } else {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Text("الصنف", style = FaturaType.labelLg, color = Muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
-                Text("الكمية", style = FaturaType.labelLg, color = Muted, modifier = Modifier.width(48.dp), textAlign = TextAlign.Right)
-                Text("السعر", style = FaturaType.labelLg, color = Muted, modifier = Modifier.width(74.dp), textAlign = TextAlign.Right)
-                Text("الإجمالي", style = FaturaType.labelLg, color = Muted, modifier = Modifier.width(80.dp), textAlign = TextAlign.Right)
-            }
-            Spacer(Modifier.height(6.dp))
-            Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(Navy))
-            invoice.items.forEach { item ->
-                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.name, style = FaturaType.titleMd, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
-                    Text(ltr(item.qty.toString()), style = FaturaType.bodyMd, modifier = Modifier.width(48.dp), textAlign = TextAlign.Right)
-                    Text(formatMoneyUi(item.unitPrice, invoice.money), style = FaturaType.bodyMd, color = Muted, modifier = Modifier.width(74.dp), textAlign = TextAlign.Right)
-                    Text(formatMoneyUi(item.total, invoice.money), style = FaturaType.bodyMd, modifier = Modifier.width(80.dp), textAlign = TextAlign.Right)
-                }
-                Hairline()
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-        LabelValueRow("المجموع", formatMoneyUi(invoice.subtotal, invoice.money), valueStyle = FaturaType.bodyMd)
-        if (invoice.discount > 0.0) {
-            Spacer(Modifier.height(4.dp))
-            LabelValueRow("خصم", "- " + formatMoneyUi(invoice.discount, invoice.money), valueStyle = FaturaType.bodyMd)
-        }
-        Spacer(Modifier.height(10.dp))
-        Hairline()
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("الإجمالي", style = FaturaType.titleLg, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
-            Text(formatMoneyUi(invoice.total, invoice.money), style = FaturaType.headlineLg, color = Orange)
-        }
-        if (invoice.note.isNotBlank()) {
-            Spacer(Modifier.height(12.dp))
-            Text(
-                invoice.note,
-                style = FaturaType.bodyMd,
-                color = Muted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        // The design ends the sheet with this line, and the PDF carries the same words, unless the
-        // note already says it.
-        if (InvoicePdf.needsFooter(invoice.note)) {
-            Spacer(Modifier.height(14.dp))
-            Text(
-                InvoicePdf.FOOTER,
-                style = FaturaType.small,
-                color = Muted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
-}
-
-@Composable
-private fun SheetDetailRow(label: String, value: String, compact: Boolean) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = if (compact) 4.dp else 5.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label, style = FaturaType.small, color = Muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Right, maxLines = 1)
-        Spacer(Modifier.width(2.dp))
-        Text(value, style = FaturaType.monoSm, color = Navy, maxLines = 1)
-    }
+            .fillMaxWidth(if (paper == PaperSize.RECEIPT_80) 0.86f else 1f)
+            .clip(RoundedCornerShape(Dimens.cardRadius))
+    )
 }
 
 @Composable
@@ -956,6 +752,88 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.height(Dimens.cardGap))
 
+                // The printed sheet: three shapes to start from, then every switch on its own.
+                FaturaCard {
+                    Text("قالب الورقة", style = FaturaType.titleMd, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+                    Spacer(Modifier.height(2.dp))
+                    Text("اختر شكلاً، ثم بدّل ما تريد طباعته", style = FaturaType.bodyMd, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+                    Spacer(Modifier.height(10.dp))
+                    SheetTemplate.entries.forEach { template ->
+                        val on = settings.sheet.template == template
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(Dimens.chipRadius))
+                                .background(if (on) Orange.copy(alpha = 0.10f) else Paper)
+                                .border(1.dp, if (on) Orange else Line, RoundedCornerShape(Dimens.chipRadius))
+                                .clickable { onSettings(settings.copy(sheet = SheetStyle.of(template))) }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(template.title, style = FaturaType.bodyMd, color = Navy, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+                                Text(template.hint, style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+                            }
+                            if (on) Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = Orange, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    Hairline()
+                    SheetSwitch("الشريط الملوّن", settings.sheet.band) { onSettings(settings.copy(sheet = settings.sheet.copy(band = it))) }
+                    Hairline()
+                    PreferenceRow(label = "لون الشريط") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            SheetStyle.BAND_COLORS.forEach { band ->
+                                val chosen = settings.sheet.bandColor == band.argb
+                                Box(
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(band.argb))
+                                        .border(if (chosen) 2.dp else 0.dp, if (chosen) Orange else Color.Transparent, CircleShape)
+                                        .clickable { onSettings(settings.copy(sheet = settings.sheet.copy(bandColor = band.argb))) }
+                                )
+                            }
+                        }
+                    }
+                    Hairline()
+                    SheetSwitch("الشعار", settings.sheet.logo) { onSettings(settings.copy(sheet = settings.sheet.copy(logo = it))) }
+                    Hairline()
+                    SheetSwitch("العنوان والهاتف", settings.sheet.address) { onSettings(settings.copy(sheet = settings.sheet.copy(address = it))) }
+                    Hairline()
+                    SheetSwitch("صندوق المبلغ المستحق", settings.sheet.amountBox) { onSettings(settings.copy(sheet = settings.sheet.copy(amountBox = it))) }
+                    Hairline()
+                    SheetSwitch("جدول مسطّر", settings.sheet.ruled) { onSettings(settings.copy(sheet = settings.sheet.copy(ruled = it))) }
+                    Hairline()
+                    SheetSwitch("المبلغ المدفوع والرصيد", settings.sheet.paidRows) { onSettings(settings.copy(sheet = settings.sheet.copy(paidRows = it))) }
+                    Hairline()
+                    SheetSwitch("سطر التوقيع", settings.sheet.signature) { onSettings(settings.copy(sheet = settings.sheet.copy(signature = it))) }
+                    Hairline()
+                    SheetSwitch("سطر الشروط", settings.sheet.terms) { onSettings(settings.copy(sheet = settings.sheet.copy(terms = it))) }
+                }
+                Spacer(Modifier.height(Dimens.cardGap))
+
+                FaturaCard {
+                    FieldLabel("العنوان على الورقة")
+                    FaturaField(
+                        value = settings.address,
+                        onValueChange = { onSettings(settings.copy(address = it)) },
+                        placeholder = "الشارع، البلدة",
+                        modifier = Modifier.fillMaxWidth(),
+                        style = FaturaType.bodyMd
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    FieldLabel("سطر الشروط")
+                    FaturaField(
+                        value = settings.termsText,
+                        onValueChange = { onSettings(settings.copy(termsText = it)) },
+                        placeholder = DEFAULT_TERMS,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = FaturaType.bodyMd
+                    )
+                }
+                Spacer(Modifier.height(Dimens.cardGap))
+
                 // Preferences, one hairline-separated row each.
                 FaturaCard(padding = PaddingValues(0.dp)) {
                     PreferenceRow(label = "العملة الافتراضية") {
@@ -1145,5 +1023,17 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
                 modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+}
+
+/** One switch on the printed sheet: a label, and the switch that turns it on or off. */
+@Composable
+private fun SheetSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    PreferenceRow(label = label) {
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(checkedTrackColor = Orange, uncheckedTrackColor = Line)
+        )
     }
 }

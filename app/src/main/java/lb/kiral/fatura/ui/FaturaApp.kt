@@ -222,15 +222,15 @@ fun FaturaApp(store: Store, filesDir: File) {
                     persistSettings(settings.copy(paper = chosen))
                 },
                 onShare = {
-                    val file = PdfActions.write(filesDir, invoice, settings, paper)
+                    val file = PdfActions.write(context, invoice, settings, paper)
                     PdfActions.share(context, file)
                 },
                 onPrint = {
-                    val file = PdfActions.write(filesDir, invoice, settings, paper)
+                    val file = PdfActions.write(context, invoice, settings, paper)
                     PdfActions.print(context, file, invoice.label, paper)
                 },
                 onSavePdf = {
-                    val file = PdfActions.write(filesDir, invoice, settings, paper)
+                    val file = PdfActions.write(context, invoice, settings, paper)
                     val uri = PdfActions.saveToDownloads(context, file, PdfActions.downloadName(invoice))
                     if (uri == null) {
                         saveFailed = true
