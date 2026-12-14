@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -81,9 +82,10 @@ fun BuilderScreen(
                 }
             )
 
+            Box(modifier = Modifier.weight(1f)) {
             Column(
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = Dimens.gutter)
                     .padding(bottom = 10.dp)
@@ -240,6 +242,17 @@ fun BuilderScreen(
                 // The form comes to rest above the tear line instead of ending on it: a row flush
                 // against the serration reads as a sliced row.
                 Spacer(Modifier.height(28.dp))
+            }
+
+                // A row that lands at the viewport edge mid-scroll dissolves into the page instead
+                // of being sliced by the tear line. Serration and bar height are untouched.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(24.dp)
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, Paper)))
+                )
             }
 
             TotalsBar(draft = draft, onDraftChange = onDraftChange, onPreview = onPreview)
