@@ -113,7 +113,7 @@ jobs:
             gradle :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --stacktrace
             timeout 240 adb install -r app/build/outputs/apk/debug/app-debug.apk
             timeout 240 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            timeout 1800 adb shell am instrument -w -e class lb.kiral.fatura.FlowTest,lb.kiral.fatura.EvidenceTest lb.kiral.fatura.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee /tmp/instrument.log
+            timeout 1800 adb shell am instrument -w -e class lb.kiral.fatura.FlowTest,lb.kiral.fatura.EvidenceTest,lb.kiral.fatura.StoreWriteTest lb.kiral.fatura.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee /tmp/instrument.log
             gradle :app:assembleDebug -PappVersionName=0.0.9 --console=plain --stacktrace
             timeout 240 adb install -r app/build/outputs/apk/debug/app-debug.apk || true
             timeout 120 adb shell am force-stop lb.kiral.fatura || true

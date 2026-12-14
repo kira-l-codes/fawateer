@@ -63,6 +63,8 @@ fun FaturaApp(store: Store, filesDir: File) {
     // Where the last save put the PDF on the phone, so the sheet can offer to open it.
     var savedPdf by remember { mutableStateOf<Uri?>(null) }
     var saveFailed by remember { mutableStateOf(false) }
+    // True when the store could not write a file: the change on screen is not on the disk.
+    var storeFailed by remember { mutableStateOf(false) }
 
     var downloading by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf(0f) }
@@ -90,13 +92,26 @@ fun FaturaApp(store: Store, filesDir: File) {
                 }
             }
             settings = settings.copy(logoPath = target.absolutePath)
-            store.saveSettings(settings)
+            if (!store.saveSettings(settings)) storeFailed = true
         }
     }
 
     fun persistSettings(updated: Settings) {
         settings = updated
-        store.saveSettings(updated)
+        if (!store.saveSettings(updated)) storeFailed = true
+    }
+
+    if (storeFailed) {
+        AlertDialog(
+            onDismissRequest = { storeFailed = false },
+            containerColor = Surface,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(Dimens.cardRadius),
+            title = { Text("ما انحفظ", style = FaturaType.headlineMd) },
+            text = { Text("ما قدرنا نكتب الملف على الجهاز، فالتغيير مش محفوظ. جرّب مرة تانية، وما تسكّر التطبيق قبل ما ينجح.", style = FaturaType.bodyMd, color = Muted) },
+            confirmButton = {
+                TextButton(onClick = { storeFailed = false }) { Text("حسناً", style = FaturaType.labelLg, color = Orange) }
+            }
+        )
     }
 
     if (saveFailed) {
@@ -250,15 +265,21 @@ fun FaturaApp(store: Store, filesDir: File) {
                         val wasNew = invoice.id.isBlank()
                         Sounds.done()
                         val saved = store.saveInvoice(invoice)
-                        if (wasNew) {
-                            val numbers = settings.nextNumbers.toMutableMap()
-                            numbers[saved.type] = saved.number + 1
-                            persistSettings(settings.copy(nextNumbers = numbers))
-                            draft = emptyInvoice(settings.copy(nextNumbers = numbers))
+                        if (saved == null) {
+                            // The PDF is on the phone; the record is not. Say so instead of
+                            // showing a document the list will never have.
+                            storeFailed = true
+                        } else {
+                            if (wasNew) {
+                                val numbers = settings.nextNumbers.toMutableMap()
+                                numbers[saved.type] = saved.number + 1
+                                persistSettings(settings.copy(nextNumbers = numbers))
+                                draft = emptyInvoice(settings.copy(nextNumbers = numbers))
+                            }
+                            invoices = store.loadInvoices()
+                            previewing = saved
+                            savedPdf = uri
                         }
-                        invoices = store.loadInvoices()
-                        previewing = saved
-                        savedPdf = uri
                     }
                 },
                 savedPdf = savedPdf,
@@ -278,14 +299,20 @@ fun FaturaApp(store: Store, filesDir: File) {
                 screen = Screen.BUILDER
             },
             onAdd = { customer ->
-                store.saveCustomer(customer)
-                customers = store.loadCustomers()
-                draft = draft.copy(customer = customer)
-                screen = Screen.BUILDER
+                if (store.saveCustomer(customer)) {
+                    customers = store.loadCustomers()
+                    draft = draft.copy(customer = customer)
+                    screen = Screen.BUILDER
+                } else {
+                    storeFailed = true
+                }
             },
             onDelete = { customer ->
-                store.deleteCustomer(customer)
-                customers = store.loadCustomers()
+                if (store.deleteCustomer(customer)) {
+                    customers = store.loadCustomers()
+                } else {
+                    storeFailed = true
+                }
             },
             onBack = {
                 customersFromBuilder = false
@@ -311,9 +338,12 @@ fun FaturaApp(store: Store, filesDir: File) {
                 screen = Screen.BUILDER
             },
             onDelete = { invoice ->
-                store.deleteInvoice(invoice.id)
-                invoices = store.loadInvoices()
-                if (previewing?.id == invoice.id) previewing = null
+                if (store.deleteInvoice(invoice.id)) {
+                    invoices = store.loadInvoices()
+                    if (previewing?.id == invoice.id) previewing = null
+                } else {
+                    storeFailed = true
+                }
             },
             onNew = {
                 draft = emptyInvoice(settings)
@@ -342,8 +372,14 @@ fun FaturaApp(store: Store, filesDir: File) {
                 productsFromBuilder = false
                 screen = Screen.BUILDER
             },
-            onSave = { value, replaced -> products = store.saveProduct(value, replaced) },
-            onDelete = { products = store.deleteProduct(it) },
+            onSave = { value, replaced ->
+                val catalog = store.saveProduct(value, replaced)
+                if (catalog != null) products = catalog else storeFailed = true
+            },
+            onDelete = {
+                val catalog = store.deleteProduct(it)
+                if (catalog != null) products = catalog else storeFailed = true
+            },
             onBack = {
                 productsFromBuilder = false
                 screen = Screen.BUILDER
@@ -355,8 +391,11 @@ fun FaturaApp(store: Store, filesDir: File) {
             notes = notes,
             onSettings = { persistSettings(it) },
             onNotes = { updated ->
-                notes = updated
-                store.saveNotes(updated)
+                if (store.saveNotes(updated)) {
+                    notes = updated
+                } else {
+                    storeFailed = true
+                }
             },
             onPickLogo = { logoPicker.launch("image/*") },
             onBack = { screen = Screen.BUILDER }

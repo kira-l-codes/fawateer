@@ -13,6 +13,7 @@ import lb.kiral.fatura.SheetTemplate
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
 
 /**
@@ -41,18 +42,17 @@ class Store(private val dir: File) {
         }.getOrDefault(emptyList())
     }
 
-    fun saveInvoice(invoice: Invoice): Invoice {
+    fun saveInvoice(invoice: Invoice): Invoice? {
         val stored = if (invoice.id.isBlank()) invoice.copy(id = UUID.randomUUID().toString()) else invoice
         val all = loadInvoices().toMutableList()
         val index = all.indexOfFirst { it.id == stored.id }
         if (index >= 0) all[index] = stored else all.add(0, stored)
-        writeText(invoicesFile, invoicesToJson(all))
-        return stored
+        return if (writeText(invoicesFile, invoicesToJson(all))) stored else null
     }
 
-    fun deleteInvoice(id: String) {
+    fun deleteInvoice(id: String): Boolean {
         val all = loadInvoices().filterNot { it.id == id }
-        writeText(invoicesFile, invoicesToJson(all))
+        return writeText(invoicesFile, invoicesToJson(all))
     }
 
     private fun invoicesToJson(invoices: List<Invoice>): String {
@@ -123,20 +123,20 @@ class Store(private val dir: File) {
         }.getOrDefault(emptyList())
     }
 
-    fun saveCustomer(customer: Customer) {
+    fun saveCustomer(customer: Customer): Boolean {
         val all = loadCustomers().toMutableList()
         val index = all.indexOfFirst { it.name == customer.name && it.phone == customer.phone }
         if (index >= 0) all[index] = customer else all.add(0, customer)
         val array = JSONArray()
         all.forEach { array.put(JSONObject().put("name", it.name).put("phone", it.phone)) }
-        writeText(customersFile, array.toString())
+        return writeText(customersFile, array.toString())
     }
 
-    fun deleteCustomer(customer: Customer) {
+    fun deleteCustomer(customer: Customer): Boolean {
         val all = loadCustomers().filterNot { it.name == customer.name && it.phone == customer.phone }
         val array = JSONArray()
         all.forEach { array.put(JSONObject().put("name", it.name).put("phone", it.phone)) }
-        writeText(customersFile, array.toString())
+        return writeText(customersFile, array.toString())
     }
 
     // ---------------------------------------------------------------- products
@@ -157,22 +157,20 @@ class Store(private val dir: File) {
         }.getOrDefault(emptyList())
     }
 
-    /** Saves a product, replacing the one it came from when there is one. Returns the whole catalog. */
-    fun saveProduct(product: Product, replacing: Product? = null): List<Product> {
+    /** Saves a product, replacing the one it came from when there is one. Returns the whole catalog, or null when nothing was written. */
+    fun saveProduct(product: Product, replacing: Product? = null): List<Product>? {
         val all = loadProducts().toMutableList()
         val index = if (replacing == null) -1 else all.indexOfFirst { it.name == replacing.name && it.unit == replacing.unit }
         if (index >= 0) all[index] = product else all.add(0, product)
-        writeProducts(all)
-        return all
+        return if (writeText(productsFile, productsToJson(all))) all else null
     }
 
-    fun deleteProduct(product: Product): List<Product> {
+    fun deleteProduct(product: Product): List<Product>? {
         val all = loadProducts().filterNot { it.name == product.name && it.unit == product.unit }
-        writeProducts(all)
-        return all
+        return if (writeText(productsFile, productsToJson(all))) all else null
     }
 
-    private fun writeProducts(products: List<Product>) {
+    private fun productsToJson(products: List<Product>): String {
         val array = JSONArray()
         products.forEach { product ->
             array.put(
@@ -183,7 +181,7 @@ class Store(private val dir: File) {
                     .put("money", product.money.name)
             )
         }
-        writeText(productsFile, array.toString())
+        return array.toString()
     }
 
     // ------------------------------------------------------------------- notes
@@ -202,10 +200,10 @@ class Store(private val dir: File) {
         }.getOrDefault(DEFAULT_NOTES)
     }
 
-    fun saveNotes(notes: List<String>) {
+    fun saveNotes(notes: List<String>): Boolean {
         val array = JSONArray()
         notes.forEach { array.put(it) }
-        writeText(notesFile, array.toString())
+        return writeText(notesFile, array.toString())
     }
 
     // ---------------------------------------------------------------- settings
@@ -234,7 +232,7 @@ class Store(private val dir: File) {
         }.getOrDefault(Settings())
     }
 
-    fun saveSettings(settings: Settings) {
+    fun saveSettings(settings: Settings): Boolean {
         val numbers = JSONObject()
         settings.nextNumbers.forEach { (type, value) -> numbers.put(type.name, value) }
         val json = JSONObject()
@@ -249,7 +247,7 @@ class Store(private val dir: File) {
             .put("termsText", settings.termsText)
             .put("soundOn", settings.soundOn)
             .put("sheet", sheetTo(settings.sheet))
-        writeText(settingsFile, json.toString())
+        return writeText(settingsFile, json.toString())
     }
 
     /**
@@ -295,8 +293,41 @@ class Store(private val dir: File) {
     private fun readText(file: File): String? =
         if (file.exists()) runCatching { file.readText() }.getOrNull() else null
 
-    private fun writeText(file: File, text: String) {
-        runCatching { file.writeText(text) }
+    /**
+     * Writes the whole file in one step, and says whether it worked.
+     *
+     * The text goes to `<name>.tmp`, is flushed to the disk, and only then replaces the file with a
+     * rename — so a process that dies half way leaves the old file whole instead of a half-written
+     * one. The file being replaced is copied to `<name>.bak` first, which is the only copy that
+     * survives a file damaged by something the app cannot see.
+     *
+     * Returns false when nothing was written. A caller that ignores it is claiming a save that did
+     * not happen, and for an invoice that is a document the salesman thinks he has and does not.
+     */
+    private fun writeText(file: File, text: String): Boolean {
+        val temp = File(file.parentFile, file.name + ".tmp")
+        val backup = File(file.parentFile, file.name + ".bak")
+        val backupTemp = File(file.parentFile, file.name + ".bak.tmp")
+        return try {
+            FileOutputStream(temp).use { output ->
+                output.write(text.toByteArray(Charsets.UTF_8))
+                output.flush()
+                output.fd.sync()
+            }
+            // The copy of the file being replaced goes in whole too, so a half copy never sits
+            // there looking like a backup.
+            if (file.exists()) {
+                file.copyTo(backupTemp, overwrite = true)
+                if (!backupTemp.renameTo(backup)) error("the previous file could not be kept")
+            }
+            // rename is atomic on the phone's filesystem; if it fails, nothing is claimed as saved.
+            if (!temp.renameTo(file)) error("the new file could not be put in place")
+            true
+        } catch (t: Throwable) {
+            temp.delete()
+            backupTemp.delete()
+            false
+        }
     }
 
     companion object {
