@@ -342,20 +342,13 @@ private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize) 
                     SheetDetailRow("المبلغ المستحق", formatMoneyUi(invoice.total, invoice.money), compact)
             }
         }
-        // On the 80mm receipt the shop block and the details table cannot share one line without
-        // cutting the shop's own name or «المبلغ المستحق», so there the table sits under the shop.
-        if (compact) {
-            Column {
-                shopBlock(Modifier.fillMaxWidth())
-                Spacer(Modifier.height(10.dp))
-                detailTable(Modifier.fillMaxWidth())
-            }
-        } else {
-            Row(verticalAlignment = Alignment.Top) {
-                shopBlock(Modifier.weight(1f))
-                Spacer(Modifier.width(10.dp))
-                detailTable(Modifier.width(184.dp))
-            }
+        // The shop block and the details table never share one line. At both paper widths a table
+        // wide enough for «المبلغ المستحق» leaves the shop's own name cut in half, so the table sits
+        // under the shop at full width, the way the printed page lays it out.
+        Column {
+            shopBlock(Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp))
+            detailTable(Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(12.dp))
         Hairline()
