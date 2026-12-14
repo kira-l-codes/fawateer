@@ -50,17 +50,19 @@ class SheetRenderTest {
     )
 
     private fun render(name: String, paper: PaperSize, invoice: Invoice, settings: Settings, pxPerMm: Float) {
-        val renderer = SheetRenderer(context, invoice, settings, paper)
-        val widthMm = SheetRenderer.widthMm(paper)
-        val heightMm = renderer.render(null, pxPerMm)
+        val sheet = SheetRenderer(context, invoice, settings, paper).layout()
         val bitmap = Bitmap.createBitmap(
-            (widthMm * pxPerMm).toInt(),
-            (heightMm * pxPerMm).toInt(),
+            (sheet.widthMm * pxPerMm).toInt(),
+            (sheet.heightMm * pxPerMm).toInt(),
             Bitmap.Config.ARGB_8888
         )
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.WHITE)
-        renderer.render(canvas, pxPerMm)
+        val cairo = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.cairo)
+            ?: android.graphics.Typeface.DEFAULT
+        val mono = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.source_code_pro)
+            ?: android.graphics.Typeface.MONOSPACE
+        lb.kiral.fatura.pdf.SheetOpsPainter.paint(canvas, sheet, pxPerMm, cairo, mono)
 
         var ink = 0
         for (x in 0 until bitmap.width step 7) {
