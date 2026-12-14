@@ -86,6 +86,7 @@ fun BuilderScreen(
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = Dimens.gutter)
+                    .padding(bottom = 10.dp)
             ) {
                 Spacer(Modifier.height(16.dp))
 
@@ -231,7 +232,9 @@ fun BuilderScreen(
                     modifier = Modifier.fillMaxWidth(),
                     icon = Icons.Outlined.Add
                 )
-                Spacer(Modifier.height(24.dp))
+                // The form comes to rest above the tear line instead of ending on it: a row flush
+                // against the serration reads as a sliced row.
+                Spacer(Modifier.height(28.dp))
             }
 
             TotalsBar(draft = draft, onDraftChange = onDraftChange, onPreview = onPreview)

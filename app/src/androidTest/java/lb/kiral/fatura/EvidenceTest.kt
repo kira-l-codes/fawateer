@@ -135,6 +135,12 @@ class EvidenceTest {
             tap("إضافة صنف")
             rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput("زيت زيتون بكر 1 لتر")
             rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput("أرز بسمتي 5 كغ")
+            // Prices, so no capture ever shows an invoice worth $0.00. Empty price fields carry the
+            // "0" placeholder and come before the discount field in the tree.
+            runCatching { rule.onAllNodesWithText("0").onFirst().performTextInput("15") }
+            Thread.sleep(300)
+            runCatching { rule.onAllNodesWithText("0").onFirst().performTextInput("12.5") }
+            Thread.sleep(300)
         }
 
         step("1c-builder-end", "إضافة صنف") {
@@ -153,6 +159,9 @@ class EvidenceTest {
             tap("اختيار زبون")
             Thread.sleep(600)
         }
+        // Put a real customer on the invoice, so the preview shows a name and a phone.
+        runCatching { rule.onAllNodesWithText("بقالة الأمل").onFirst().performClick() }
+        Thread.sleep(700)
         // Back to the builder through the screen's own back control, not the system back, which can
         // close the activity and leave every later step looking at nothing.
         runCatching { tapDesc("رجوع") }
