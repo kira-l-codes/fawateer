@@ -450,8 +450,8 @@ class EvidenceTest {
         Thread.sleep(300)
         tap("معاينة الفاتورة")
         Thread.sleep(700)
-        runCatching { tap("حفظ") }
-        Thread.sleep(1000)
+        runCatching { tap("حفظ PDF") }
+        Thread.sleep(1500)
 
         val after = Store(context.filesDir).loadInvoices().size
         val numberAfter = Store(context.filesDir).loadSettings().nextNumbers[type] ?: 1
@@ -493,8 +493,8 @@ class EvidenceTest {
         runCatching { tap("80mm") }
         Thread.sleep(600)
         capture("sweep-flow-3-preview-80mm")
-        runCatching { tap("حفظ") }
-        Thread.sleep(800)
+        runCatching { tap("حفظ PDF") }
+        Thread.sleep(1200)
         runCatching { rule.onAllNodesWithText("حفظ").onFirst().performClick() }
         Thread.sleep(800)
         capture("sweep-flow-4-saved")
