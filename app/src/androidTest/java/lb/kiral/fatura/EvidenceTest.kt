@@ -423,44 +423,61 @@ class EvidenceTest {
         )
 
         val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
-        runCatching { ui.executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES allow").close() }
-        Thread.sleep(1500)
-        System.gc()
+        val step = File(evidenceDir(), "installer-step.txt")
+        fun mark(line: String) {
+            FileOutputStream(step, true).use { it.write((line + " " + System.currentTimeMillis() + "\n").toByteArray()) }
+        }
 
-        val shooting = java.util.concurrent.atomic.AtomicBoolean(true)
-        val frames = java.util.concurrent.atomic.AtomicInteger(0)
-        val shooter = Thread {
-            var n = 0
-            while (shooting.get() && n < 16) {
-                val shot = runCatching { ui.takeScreenshot() }.getOrNull()
-                if (shot != null) {
+        // Frames are taken one at a time from the main thread: the hand-off leaves our activity in
+        // the background, and a screenshot loop on a worker thread is not reliable there.
+        fun frames(prefix: String, count: Int) {
+            for (n in 0 until count) {
+                var shot: Bitmap? = null
+                runCatching {
+                    InstrumentationRegistry.getInstrumentation().runOnMainSync { shot = ui.takeScreenshot() }
+                }
+                shot?.let { bitmap ->
                     runCatching {
-                        FileOutputStream(File(evidenceDir(), "installer-frame-%02d.png".format(n))).use {
-                            shot.compress(Bitmap.CompressFormat.PNG, 100, it)
+                        FileOutputStream(File(evidenceDir(), "$prefix-%02d.png".format(n))).use {
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
                         }
-                        frames.incrementAndGet()
+                        mark("$prefix-$n")
                     }
                 }
-                n++
-                Thread.sleep(300)
+                Thread.sleep(400)
             }
         }
-        shooter.isDaemon = true
-        shooter.start()
-        FileOutputStream(File(evidenceDir(), "installer-step.txt")).use { it.write("calling install\n".toByteArray()) }
+
+        // 1. The hand-off with no permission granted at all: an app that adb installed may not need
+        // the switch, and if the grant is what kills us this path must still be tried on its own.
+        mark("before-install-no-grant")
         runCatching { lb.kiral.fatura.update.Updater.install(context, apk) }
-        FileOutputStream(File(evidenceDir(), "installer-step.txt"), true).use { it.write("install returned\n".toByteArray()) }
-        Thread.sleep(1000)
+        mark("install-no-grant-returned")
+        frames("installer-nogrant", 6)
         runCatching {
-            FileOutputStream(File(evidenceDir(), "installer-focus.txt")).use {
+            FileOutputStream(File(evidenceDir(), "installer-focus-nogrant.txt")).use {
                 it.write(readShell(ui, "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").toByteArray())
             }
         }
-        Thread.sleep(2500)
-        shooting.set(false)
-        runCatching { shooter.join(5000) }
-        FileOutputStream(File(evidenceDir(), "installer-step.txt"), true).use {
-            it.write("frames=${frames.get()}\n".toByteArray())
+        globalBack()
+        Thread.sleep(1500)
+
+        // 2. The grant, marked on both sides, so a death here is pinned to the grant and not the install.
+        mark("before-grant")
+        runCatching { ui.executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES allow").close() }
+        mark("after-grant")
+        Thread.sleep(2000)
+        mark("alive-after-grant")
+
+        // 3. And the hand-off again, now with the permission on.
+        mark("before-install-granted")
+        runCatching { lb.kiral.fatura.update.Updater.install(context, apk) }
+        mark("install-granted-returned")
+        frames("installer-granted", 6)
+        runCatching {
+            FileOutputStream(File(evidenceDir(), "installer-focus-granted.txt")).use {
+                it.write(readShell(ui, "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").toByteArray())
+            }
         }
         runCatching { ui.executeShellCommand("appops set lb.kiral.fatura REQUEST_INSTALL_PACKAGES deny").close() }
         globalBack()
