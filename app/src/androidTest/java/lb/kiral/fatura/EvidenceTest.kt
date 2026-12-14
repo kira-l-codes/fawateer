@@ -159,7 +159,9 @@ class EvidenceTest {
         }
 
         step("2-notes-picker", "إغلاق") {
-            tap("بلا ملاحظة")
+            // A real note rather than «بلا ملاحظة», so the sheet and the builder show a note row the
+            // way a shop's invoice has one.
+            tap("يُرجى التحقق من الكميات عند الاستلام")
             Thread.sleep(500)
         }
         runCatching { tap("إغلاق") }
@@ -204,6 +206,12 @@ class EvidenceTest {
         // top once the customer is on it, before anything is captured.
         step("1d-builder-filled", "رقم الفاتورة") {
             runCatching { rule.onAllNodesWithText("رقم الفاتورة").onFirst().performScrollTo() }
+            Thread.sleep(600)
+        }
+
+        // The note row against the tear line, so the fade is shown with real content behind it.
+        step("1e-builder-note", "يُرجى التحقق من الكميات عند الاستلام") {
+            runCatching { rule.onAllNodesWithText("يُرجى التحقق من الكميات عند الاستلام").onFirst().performScrollTo() }
             Thread.sleep(600)
         }
 
