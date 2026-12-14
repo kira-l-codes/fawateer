@@ -160,7 +160,10 @@ class EvidenceTest {
 
         step("2-notes-picker", "إغلاق") {
             // A real note rather than «بلا ملاحظة», so the sheet and the builder show a note row the
-            // way a shop's invoice has one.
+            // way a shop's invoice has one. The builder's own note row opens the sheet, and the note
+            // is chosen inside it: asking for a note that is not on screen yet opens nothing.
+            tap("بلا ملاحظة")
+            Thread.sleep(700)
             tap("يُرجى التحقق من الكميات عند الاستلام")
             Thread.sleep(500)
         }
