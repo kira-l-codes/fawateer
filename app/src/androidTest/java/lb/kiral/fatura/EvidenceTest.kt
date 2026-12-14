@@ -168,9 +168,13 @@ class EvidenceTest {
         // inside a step makes the harness relaunch the app, and a relaunched builder is a fresh
         // invoice with none of the lines the capture exists to show. The pick is tried while the
         // sheet is still open, and the sheet is closed afterwards if it stayed.
-        repeat(2) {
+        repeat(3) {
             if (onScreen("إغلاق")) {
-                runCatching { tap("يُرجى التحقق من الكميات عند الاستلام") }
+                // The row carries the click, not the text inside it: a touch at the text lands on the row.
+                runCatching {
+                    rule.onAllNodesWithText("يُرجى التحقق من الكميات عند الاستلام").onFirst()
+                        .performTouchInput { click() }
+                }
                 Thread.sleep(700)
             }
             if (onScreen("إغلاق")) {
@@ -226,10 +230,13 @@ class EvidenceTest {
             runCatching { rule.onAllNodesWithText("التاريخ").onFirst().performScrollTo() }
             Thread.sleep(300)
             runCatching { rule.onAllNodesWithText("التاريخ").onFirst().performTouchInput { click() } }
-            Thread.sleep(900)
+            Thread.sleep(1200)
         }
+        // The day is waited for rather than assumed: the calendar animates in, and a tap that lands
+        // before the cell exists changes nothing and reports nothing.
+        repeat(20) { if (!onScreen("20")) Thread.sleep(200) }
         runCatching { rule.onAllNodesWithText("20").onFirst().performTouchInput { click() } }
-        Thread.sleep(400)
+        Thread.sleep(700)
         runCatching { tap("تم") }
         Thread.sleep(800)
         // Gated on the date row being there; the day itself is read off the capture, because the row
@@ -245,8 +252,9 @@ class EvidenceTest {
             runCatching { fields[3].performTouchInput { click() } }
             Thread.sleep(1200)
         }
-        // Next in the keyboard walks to the following field instead of closing the keyboard.
-        step("1i-ime-next", "اسم الصنف") {
+        // Next in the keyboard walks to the following field instead of closing the keyboard. Gated on
+        // the totals bar, which is on screen whatever the form is scrolled to.
+        step("1i-ime-next", "الإجمالي") {
             val fields = rule.onAllNodes(hasSetTextAction())
             runCatching { fields[0].performScrollTo() }
             Thread.sleep(300)
