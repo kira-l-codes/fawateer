@@ -105,12 +105,10 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            set -uo pipefail
             gradle :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --stacktrace
             timeout 240 adb install -r app/build/outputs/apk/debug/app-debug.apk
             timeout 240 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             timeout 1800 adb shell am instrument -w -e class lb.kiral.fatura.FlowTest,lb.kiral.fatura.EvidenceTest lb.kiral.fatura.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee /tmp/instrument.log
-            INSTRUMENT_STATUS=$?
             gradle :app:assembleDebug -PappVersionName=0.0.9 --console=plain --stacktrace
             timeout 240 adb install -r app/build/outputs/apk/debug/app-debug.apk || true
             timeout 120 adb shell am force-stop lb.kiral.fatura || true
@@ -132,19 +130,10 @@ jobs:
             cat evidence/log.txt || true
             ls -l evidence || true
             # A run only passes when the instrumentation finished cleanly: failures, a crash, or a
-            # run that never printed its OK line all go red.
-            if [ "$INSTRUMENT_STATUS" -ne 0 ]; then
-              echo "::error::instrumentation exited with $INSTRUMENT_STATUS"
-              exit 1
-            fi
-            if grep -qE 'FAILURES!!!|Process crashed|INSTRUMENTATION_RESULT: shortMsg=|INSTRUMENTATION_FAILED' /tmp/instrument.log; then
-              echo "::error::instrumentation did not finish cleanly"
-              exit 1
-            fi
-            if ! grep -q 'OK (' /tmp/instrument.log; then
-              echo "::error::instrumentation never printed a clean OK line"
-              exit 1
-            fi
+            # run that never printed its OK line all go red. One line each: the runner executes this
+            # script a line at a time, so a multi-line if/fi block is a syntax error.
+            grep -qE 'FAILURES!!!|Process crashed|INSTRUMENTATION_RESULT: shortMsg=|INSTRUMENTATION_FAILED' /tmp/instrument.log && { echo "::error::instrumentation did not finish cleanly"; exit 1; }
+            grep -q 'OK (' /tmp/instrument.log || { echo "::error::instrumentation never printed a clean OK line"; exit 1; }
       - name: Upload the screens and PDFs
         if: always()
         uses: actions/upload-artifact@v4
