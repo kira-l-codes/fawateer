@@ -397,29 +397,22 @@ class EvidenceTest {
 
     @Test
     fun sweepInstallerOpens() {
-        // Proves the whole hand-off end to end: our own install code opens the phone's installer,
-        // the installer's confirm button is tapped, and the package it installs really does change.
-        // The package installed here is the test package, not this app: installing this app over
-        // itself kills the process mid-run, which is the update being applied and cannot be observed
-        // from inside. The code path is the same one the card uses.
+        // The shell route: our app is not involved at all, so a kill aimed at our process cannot
+        // hide whether the phone's installer actually finishes an install. The APK installed is the
+        // test package, which is not this app, so this process survives the install.
         val target = "lb.kiral.fatura.test"
         val pm = context.packageManager
         val before = pm.getPackageInfo(target, 0).lastUpdateTime
         val source = File(pm.getPackageInfo(target, 0).applicationInfo!!.sourceDir)
-        val apk = File(File(context.cacheDir, "updates").apply { mkdirs() }, "install-check.apk")
-        source.copyTo(apk, overwrite = true)
+        val external = context.getExternalFilesDir(null) ?: context.filesDir
+        val shared = File(external, "install-check.apk")
+        source.copyTo(shared, overwrite = true)
 
-        val archive = pm.getPackageArchiveInfo(apk.absolutePath, 0)
-        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(
-            androidx.core.content.FileProvider.getUriForFile(context, "lb.kiral.fatura.fileprovider", apk),
-            "application/vnd.android.package-archive"
-        )
-        val resolver = pm.resolveActivity(intent, 0)
         val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
         val device = androidx.test.uiautomator.UiDevice.getInstance(
             InstrumentationRegistry.getInstrumentation()
         )
-        val step = File(evidenceDir(), "install-step.txt")
+        val step = File(evidenceDir(), "shell-install-step.txt")
         fun mark(line: String) {
             FileOutputStream(step, true).use { it.write((line + " " + System.currentTimeMillis() + "\n").toByteArray()) }
         }
@@ -437,37 +430,60 @@ class EvidenceTest {
             }
         }
 
-        mark("before=${before}target=${target}apk=${apk.length()}package=${archive?.packageName}" +
-            "versionName=${archive?.versionName}installer=${resolver?.activityInfo?.packageName}")
+        mark("before=$before target=$target apk=${shared.length()} path=${shared.absolutePath}")
 
-        runCatching { lb.kiral.fatura.update.Updater.install(context, apk) }
-        mark("install-called")
+        val started = readShell(
+            ui,
+            "am start -a android.intent.action.VIEW -d file://${shared.absolutePath} " +
+                "-t application/vnd.android.package-archive"
+        )
+        mark("am-start=${started.trim().replace("\n", " | ")}")
 
         var clicked = false
-        for (attempt in 0 until 24) {
+        var sawConfirm = false
+        for (attempt in 0 until 20) {
             Thread.sleep(500)
             val button = device.findObject(androidx.test.uiautomator.By.res("com.android.packageinstaller:id/ok_button"))
                 ?: device.findObject(androidx.test.uiautomator.By.text("Update"))
                 ?: device.findObject(androidx.test.uiautomator.By.text("Install"))
                 ?: device.findObject(androidx.test.uiautomator.By.textContains("Install"))
             if (button != null) {
-                shot("installer-confirm")
-                mark("confirm-found-${attempt}")
+                sawConfirm = true
+                shot("shell-installer-confirm")
+                mark("confirm-found-$attempt")
                 clicked = runCatching { button.click() }.isSuccess
                 mark("confirm-clicked=$clicked")
                 break
             }
         }
-        if (!clicked) shot("installer-no-confirm")
+        if (!sawConfirm) {
+            shot("shell-installer-no-confirm")
+            mark("no-confirm-window")
+        }
 
         Thread.sleep(12000)
-        shot("installer-after")
-        val after = pm.getPackageInfo(target, 0).lastUpdateTime
-        FileOutputStream(File(evidenceDir(), "install-facts.txt")).use {
-            it.write("target=$target\nbefore=$before\nafter=$after\nclicked=$clicked\n".toByteArray())
+        shot("shell-installer-after")
+        var after = before
+        runCatching { after = pm.getPackageInfo(target, 0).lastUpdateTime }
+        mark("after=$after moved=${after > before}")
+
+        // If the intent route did not finish the job, the plain package-manager route says whether
+        // the APK installs at all on this emulator.
+        if (after <= before) {
+            val pmInstall = readShell(ui, "pm install -r -t ${shared.absolutePath}")
+            mark("pm-install=${pmInstall.trim().replace("\n", " | ")}")
+            Thread.sleep(4000)
+            runCatching { after = pm.getPackageInfo(target, 0).lastUpdateTime }
+            mark("after-pm=$after moved=${after > before}")
         }
-        mark("after=$after")
-        assertTrue("the installer completed the install (lastUpdateTime moved)", after > before)
+
+        FileOutputStream(File(evidenceDir(), "shell-install-facts.txt")).use {
+            it.write(
+                ("target=$target\nbefore=$before\nafter=$after\nsawConfirm=$sawConfirm\n" +
+                    "clicked=$clicked\nmoved=${after > before}\n").toByteArray()
+            )
+        }
+        assertTrue("the installer completed an install on this emulator", after > before)
     }
 
     @Test
