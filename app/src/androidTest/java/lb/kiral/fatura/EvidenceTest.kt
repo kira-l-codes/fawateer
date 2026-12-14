@@ -405,7 +405,7 @@ class EvidenceTest {
         val target = "lb.kiral.fatura.test"
         val pm = context.packageManager
         val before = pm.getPackageInfo(target, 0).lastUpdateTime
-        val source = File(pm.getPackageInfo(target, 0).applicationInfo.sourceDir)
+        val source = File(pm.getPackageInfo(target, 0).applicationInfo!!.sourceDir)
         val apk = File(File(context.cacheDir, "updates").apply { mkdirs() }, "install-check.apk")
         source.copyTo(apk, overwrite = true)
 
@@ -453,7 +453,7 @@ class EvidenceTest {
             if (button != null) {
                 shot("installer-confirm")
                 mark("confirm-found-${attempt}")
-                clicked = runCatching { button.click() }.getOrDefault(false)
+                clicked = runCatching { button.click() }.let { it.isSuccess && it.getOrDefault(false) }
                 mark("confirm-clicked=$clicked")
                 break
             }
