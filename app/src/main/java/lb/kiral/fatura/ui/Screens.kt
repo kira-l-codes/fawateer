@@ -147,7 +147,9 @@ fun PreviewScreen(
                             // Measured without the box's height limit, so the factor is the sheet's real
                             // height against the room it has. Inside the limit it would always report
                             // the room and the factor would always come out 1.
-                            .wrapContentHeight(unbounded = true)
+                            // Top, not the default centre: a centred child that is taller than the
+                            // box is shifted up, which is what cut the header off the sheet.
+                            .wrapContentHeight(align = Alignment.Top, unbounded = true)
                             .onSizeChanged { sheet = it.height.toFloat() }
                             .graphicsLayer {
                                 scaleX = fit
