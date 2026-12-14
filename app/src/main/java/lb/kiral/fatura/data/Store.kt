@@ -228,6 +228,7 @@ class Store(private val dir: File) {
                 nextNumbers = numbers,
                 skippedVersion = json.optString("skippedVersion", ""),
                 termsText = json.optString("termsText", DEFAULT_TERMS),
+                soundOn = json.optBoolean("soundOn", true),
                 sheet = sheetFrom(json.optJSONObject("sheet"))
             )
         }.getOrDefault(Settings())
@@ -246,6 +247,7 @@ class Store(private val dir: File) {
             .put("nextNumbers", numbers)
             .put("skippedVersion", settings.skippedVersion)
             .put("termsText", settings.termsText)
+            .put("soundOn", settings.soundOn)
             .put("sheet", sheetTo(settings.sheet))
         writeText(settingsFile, json.toString())
     }
@@ -320,6 +322,8 @@ data class Settings(
     val skippedVersion: String = "",
     /** The closing line printed on every sheet, editable in the settings. */
     val termsText: String = DEFAULT_TERMS,
+    /** His switch for the short sounds. The phone's silent mode still wins over it. */
+    val soundOn: Boolean = true,
     /** Which sheet template, and every switch on it. */
     val sheet: SheetStyle = SheetStyle()
 )
