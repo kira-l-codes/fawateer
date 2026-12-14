@@ -192,7 +192,9 @@ class EvidenceTest {
         assertTrue("no screen was captured: $problems", (evidenceDir().list()?.size ?: 0) > 1)
 
         // The PDFs, at both paper sizes, with the logo in place.
-        val invoice = Sample.invoice()
+        val invoice = Sample.invoices(
+            listOf(Customer("بقالة الأمل", "+961 70 412 890"))
+        ).last()
         val settings = Store(context.filesDir).loadSettings()
         val a4 = PdfActions.write(context.filesDir, invoice, settings, PaperSize.A4)
         val receipt = PdfActions.write(context.filesDir, invoice, settings, PaperSize.RECEIPT_80)
@@ -518,31 +520,74 @@ class EvidenceTest {
             canvas.drawText("م", 60f, 170f, paint)
             FileOutputStream(logo).use { output -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, output) }
 
+            // Seed through the app's own numbering rules: distinct numbers in sequence per document
+            // type, and the counters left where a real shop would be, so nothing in the list carries
+            // a number the app itself would never hand out.
+            val customers = listOf(
+                Customer("بقالة الأمل", "+961 70 412 890"),
+                Customer("سوبرماركت النور", "+961 71 883 210"),
+                Customer("مؤسسة الوفاء", "+961 03 554 912"),
+                Customer("ميني ماركت الصفا", "+961 76 220 145"),
+                Customer("بقالة الزهراء", "+961 78 640 331")
+            )
+            customers.forEach { store.saveCustomer(it) }
             store.saveSettings(
                 Settings(
                     businessName = "مؤسسة التوزيع السريع",
                     phone = "+961 71 234 567",
-                    logoPath = logo.absolutePath
+                    logoPath = logo.absolutePath,
+                    nextNumbers = mapOf(DocType.INVOICE to 43, DocType.QUOTE to 7, DocType.RECEIPT to 4)
                 )
             )
-            store.saveCustomer(Customer("بقالة الأمل", "+961 70 412 890"))
-            store.saveInvoice(Sample.invoice())
+            Sample.invoices(customers).forEach { store.saveInvoice(it) }
         }
     }
 }
 
 object Sample {
-    fun invoice(): Invoice = Invoice(
-        type = DocType.INVOICE,
-        number = 42,
-        money = Money.USD,
-        customer = Customer("بقالة الأمل", "+961 70 412 890"),
-        items = listOf(
-            LineItem("زيت زيتون بكر 1 لتر", 4, 15.0),
-            LineItem("أرز بسمتي 5 كغ", 6, 12.5),
-            LineItem("شاي سيلاني 400 غ", 3, 5.0)
+    /** Five invoices with their own numbers, customers and prices, the way a shop's list looks. */
+    fun invoices(customers: List<Customer>): List<Invoice> = listOf(
+        Invoice(
+            type = DocType.INVOICE, number = 38, money = Money.USD, customer = customers[3],
+            items = listOf(
+                LineItem("زيت زيتون بكر 1 لتر", 4, 15.0),
+                LineItem("أرز بسمتي 5 كغ", 6, 12.5)
+            ),
+            discount = 0.0, note = ""
         ),
-        discount = 5.0,
-        note = "شكراً لتعاملكم معنا — الدفع نقداً عند الاستلام"
+        Invoice(
+            type = DocType.INVOICE, number = 39, money = Money.LBP, customer = customers[4],
+            items = listOf(
+                LineItem("سكر ناعم 1 كغ", 12, 42000.0),
+                LineItem("شاي سيلاني 400 غ", 6, 185000.0)
+            ),
+            discount = 20000.0, note = ""
+        ),
+        Invoice(
+            type = DocType.INVOICE, number = 40, money = Money.USD, customer = customers[2],
+            items = listOf(
+                LineItem("مياه معدنية 1.5 لتر", 24, 0.65),
+                LineItem("عصير برتقال 1 لتر", 12, 1.35)
+            ),
+            discount = 0.0, note = "التسليم صباحاً"
+        ),
+        Invoice(
+            type = DocType.INVOICE, number = 41, money = Money.USD, customer = customers[1],
+            items = listOf(
+                LineItem("زيت زيتون بكر 1 لتر", 12, 15.0),
+                LineItem("أرز بسمتي 5 كغ", 8, 12.5),
+                LineItem("شاي سيلاني 400 غ", 6, 5.0)
+            ),
+            discount = 10.0, note = "شكراً لتعاملكم معنا"
+        ),
+        Invoice(
+            type = DocType.INVOICE, number = 42, money = Money.USD, customer = customers[0],
+            items = listOf(
+                LineItem("زيت زيتون بكر 1 لتر", 4, 15.0),
+                LineItem("أرز بسمتي 5 كغ", 6, 12.5),
+                LineItem("شاي سيلاني 400 غ", 3, 5.0)
+            ),
+            discount = 5.0, note = "شكراً لتعاملكم معنا — الدفع نقداً عند الاستلام"
+        )
     )
 }
