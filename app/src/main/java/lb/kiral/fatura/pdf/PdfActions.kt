@@ -25,11 +25,11 @@ import java.io.FileOutputStream
 
 object PdfActions {
 
-    fun write(filesDir: File, invoice: Invoice, settings: Settings, paper: PaperSize): File {
-        val dir = File(filesDir, "invoices").apply { mkdirs() }
+    fun write(context: Context, invoice: Invoice, settings: Settings, paper: PaperSize): File {
+        val dir = File(context.filesDir, "invoices").apply { mkdirs() }
         val name = "${invoice.type.name.lowercase()}-${invoice.number.toString().padStart(4, '0')}-${paper.name.lowercase()}"
         val file = File(dir, "$name.pdf")
-        InvoicePdf.write(invoice, settings, file, paper)
+        InvoicePdf.write(context, invoice, settings, file, paper)
         return file
     }
 
