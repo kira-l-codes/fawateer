@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -33,7 +34,10 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Print
@@ -65,6 +69,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
@@ -96,7 +101,9 @@ fun PreviewScreen(
     onPaperChange: (PaperSize) -> Unit,
     onShare: () -> Unit,
     onPrint: () -> Unit,
-    onSave: () -> Unit,
+    onSavePdf: () -> Unit,
+    savedPdf: android.net.Uri?,
+    onOpenSavedPdf: () -> Unit,
     onBack: () -> Unit
 ) {
     var askAboutEmpty by remember { mutableStateOf(false) }
@@ -112,7 +119,7 @@ fun PreviewScreen(
             title = { Text("الفاتورة بلا أصناف", style = FaturaType.headlineMd) },
             text = { Text("ما في ولا صنف بالفاتورة. بتحب تحفظها مع هيك؟", style = FaturaType.bodyMd, color = Muted) },
             confirmButton = {
-                TextButton(onClick = { askAboutEmpty = false; onSave() }) { Text("حفظ", style = FaturaType.labelLg, color = Orange) }
+                TextButton(onClick = { askAboutEmpty = false; onSavePdf() }) { Text("حفظ", style = FaturaType.labelLg, color = Orange) }
             },
             dismissButton = {
                 TextButton(onClick = { askAboutEmpty = false }) { Text("رجوع", style = FaturaType.labelLg, color = Muted) }
@@ -123,6 +130,8 @@ fun PreviewScreen(
     Box(modifier = Modifier.fillMaxSize().background(Paper)) {
         Column(modifier = Modifier.fillMaxSize()) {
             FaturaTopBar(title = previewTitle(invoice.type), onBack = onBack)
+            // Which of the three documents this sheet is, the same three the builder switches between.
+            DocTypeChips(selected = invoice.type)
 
             // The whole page has to be visible above the buttons: a preview you have to scroll to see
             // the total is not a preview. The sheet is laid out at full width and scaled down only
@@ -174,6 +183,39 @@ fun PreviewScreen(
                             onSelect = { index -> onPaperChange(PaperSize.entries[index]) }
                         )
                     }
+                    if (savedPdf != null) {
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Tint, RoundedCornerShape(Dimens.chipRadius))
+                                .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Outlined.CheckCircle,
+                                contentDescription = null,
+                                tint = Color(0xFF2F7A3E),
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "تم حفظ الملف في التنزيلات",
+                                style = FaturaType.bodyMd,
+                                color = Navy,
+                                modifier = Modifier.weight(1f),
+                                textAlign = TextAlign.Right
+                            )
+                            Text(
+                                "فتح",
+                                style = FaturaType.labelLg,
+                                color = Orange,
+                                modifier = Modifier
+                                    .clickable { onOpenSavedPdf() }
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(10.dp))
                     PrimaryButton(text = "مشاركة PDF", onClick = onShare, icon = Icons.Outlined.Share)
                     Spacer(Modifier.height(8.dp))
@@ -185,9 +227,10 @@ fun PreviewScreen(
                             icon = Icons.Outlined.Print
                         )
                         SecondaryButton(
-                            text = "حفظ",
-                            onClick = { if (hasNothingInIt) askAboutEmpty = true else onSave() },
-                            modifier = Modifier.weight(1f)
+                            text = "حفظ PDF",
+                            onClick = { if (hasNothingInIt) askAboutEmpty = true else onSavePdf() },
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.Outlined.FileDownload
                         )
                     }
                 }
@@ -207,70 +250,105 @@ private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize) 
             .background(Surface)
             .padding(if (compact) 12.dp else 16.dp)
     ) {
+        // The band prints the document's own word, so a quote never passes for an invoice.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(Dimens.chipRadius))
+                .background(Navy)
+                .padding(vertical = if (compact) 8.dp else 11.dp)
+        ) {
+            Text(
+                invoice.type.title,
+                style = if (compact) FaturaType.titleMd else FaturaType.headlineMd,
+                color = Surface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.Top) {
-            val logo = remember(settings.logoPath) {
-                if (settings.logoPath.isBlank()) null
-                else runCatching { BitmapFactory.decodeFile(settings.logoPath) }.getOrNull()
-            }
-            val logoSize = if (compact) 32.dp else 44.dp
-            if (logo != null) {
-                Image(
-                    painter = BitmapPainter(logo.asImageBitmap()),
-                    contentDescription = "الشعار",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(logoSize).clip(RoundedCornerShape(Dimens.chipRadius))
-                )
-            } else {
-                // A fresh install has no logo: the same dashed placeholder the settings screen uses,
-                // so the first invoice already looks like the design instead of an empty corner.
-                Box(
-                    modifier = Modifier
-                        .size(logoSize)
-                        .drawBehind {
-                            drawCircle(
-                                color = Muted.copy(alpha = 0.55f),
-                                radius = size.minDimension / 2f - 1.dp.toPx(),
-                                style = Stroke(width = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
-                            )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Outlined.Storefront,
-                        contentDescription = null,
-                        tint = Muted,
-                        modifier = Modifier.size(if (compact) 16.dp else 20.dp)
-                    )
+            // Shop block on the right, the way the Aliphia models print it.
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                val logo = remember(settings.logoPath) {
+                    if (settings.logoPath.isBlank()) null
+                    else runCatching { BitmapFactory.decodeFile(settings.logoPath) }.getOrNull()
                 }
-            }
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    settings.businessName.ifBlank { invoice.type.title },
-                    style = if (compact) FaturaType.titleMd else FaturaType.titleLg,
-                    textAlign = TextAlign.Right,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (settings.phone.isNotBlank()) {
+                val logoSize = if (compact) 30.dp else 40.dp
+                if (logo != null) {
+                    Image(
+                        painter = BitmapPainter(logo.asImageBitmap()),
+                        contentDescription = "الشعار",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(logoSize).clip(RoundedCornerShape(Dimens.chipRadius))
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(logoSize)
+                            .drawBehind {
+                                drawCircle(
+                                    color = Muted.copy(alpha = 0.55f),
+                                    radius = size.minDimension / 2f - 1.dp.toPx(),
+                                    style = Stroke(
+                                        width = 1.dp.toPx(),
+                                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
+                                    )
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Outlined.Storefront,
+                            contentDescription = null,
+                            tint = Muted,
+                            modifier = Modifier.size(if (compact) 15.dp else 18.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        ltr(settings.phone),
-                        style = FaturaType.bodyMd,
-                        color = Muted,
+                        settings.businessName.ifBlank { invoice.type.title },
+                        style = if (compact) FaturaType.titleMd else FaturaType.titleLg,
                         textAlign = TextAlign.Right,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    if (settings.phone.isNotBlank()) {
+                        // One line, always. A shop phone split mid-number is the first thing a
+                        // customer notices, so it shrinks rather than wraps.
+                        Text(
+                            ltr(settings.phone),
+                            style = FaturaType.small,
+                            color = Muted,
+                            textAlign = TextAlign.Right,
+                            modifier = Modifier.fillMaxWidth(),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Visible
+                        )
+                    }
                 }
             }
             Spacer(Modifier.width(10.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                Text(invoice.label, style = FaturaType.bodyMd, color = Muted)
-                Text(ltr(formatDate(invoice.date)), style = FaturaType.bodyMd, color = Muted)
+            Column(
+                modifier = Modifier
+                    .width(if (compact) 118.dp else 146.dp)
+                    .border(1.dp, Line, RoundedCornerShape(Dimens.chipRadius))
+            ) {
+                SheetDetailRow(invoice.type.numberLabel, ltr(invoice.number.toString().padStart(4, '0')), compact)
+                Hairline()
+                SheetDetailRow("التاريخ", ltr(formatDate(invoice.date)), compact)
+                Hairline()
+                // The same number as the total below it, on every document.
+                SheetDetailRow("المبلغ المستحق", formatMoneyUi(invoice.total, invoice.money), compact)
             }
         }
         Spacer(Modifier.height(12.dp))
         Hairline()
         Spacer(Modifier.height(12.dp))
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -365,6 +443,51 @@ private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize) 
                 modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+}
+
+@Composable
+private fun SheetDetailRow(label: String, value: String, compact: Boolean) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = if (compact) 4.dp else 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = FaturaType.small, color = Muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Right, maxLines = 1)
+        Spacer(Modifier.width(4.dp))
+        Text(value, style = FaturaType.monoSm, color = Navy, maxLines = 1)
+    }
+}
+
+@Composable
+private fun DocTypeChips(selected: DocType) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.gutter, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+    ) {
+        DocType.entries.forEach { type ->
+            val on = type == selected
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(Dimens.chipRadius))
+                    .background(if (on) Orange else Surface)
+                    .border(1.dp, if (on) Orange else Line, RoundedCornerShape(Dimens.chipRadius))
+                    .padding(horizontal = 14.dp, vertical = 7.dp)
+            ) {
+                Text(type.title, style = FaturaType.labelLg, color = if (on) Surface else Navy)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TypeChip(text: String) {
+    Box(
+        modifier = Modifier
+            .background(Subtle, RoundedCornerShape(Dimens.chipRadius))
+            .border(1.dp, Line, RoundedCornerShape(Dimens.chipRadius))
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    ) {
+        Text(text, style = FaturaType.small, color = Muted, maxLines = 1)
     }
 }
 
@@ -570,11 +693,16 @@ fun CustomersScreen(
 fun InvoicesScreen(
     invoices: List<Invoice>,
     onOpen: (Invoice) -> Unit,
+    onEdit: (Invoice) -> Unit,
+    onDelete: (Invoice) -> Unit,
     onNew: () -> Unit,
     onBack: () -> Unit,
     onSettings: () -> Unit = {}
 ) {
     var query by remember { mutableStateOf("") }
+    // The row whose actions are showing, by id, so it stays put while the list is redrawn.
+    var actionsFor by remember { mutableStateOf("") }
+    var deleteTarget by remember { mutableStateOf<Invoice?>(null) }
     val grouped = invoices
         .filter {
             it.customer.name.contains(query, true) ||
@@ -582,6 +710,56 @@ fun InvoicesScreen(
                 it.items.any { item -> item.name.contains(query, true) }
         }
         .groupBy { SimpleDateFormat("MM/yyyy", Locale.US).format(Date(it.date)) }
+
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            containerColor = Surface,
+            shape = RoundedCornerShape(Dimens.cardRadius),
+            title = {
+                Text(
+                    "حذف ${target.type.title}؟",
+                    style = FaturaType.headlineMd,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Right
+                )
+            },
+            text = {
+                Text(
+                    "لا يمكن الرجوع بعد الحذف.",
+                    style = FaturaType.bodyMd,
+                    color = Muted,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Right
+                )
+            },
+            confirmButton = {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(Dimens.chipRadius))
+                        .background(Orange)
+                        .clickable {
+                            onDelete(target)
+                            deleteTarget = null
+                        }
+                        .padding(horizontal = 22.dp, vertical = 10.dp)
+                ) {
+                    Text("حذف", style = FaturaType.labelLg, color = Surface)
+                }
+            },
+            dismissButton = {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(Dimens.chipRadius))
+                        .border(1.dp, Line, RoundedCornerShape(Dimens.chipRadius))
+                        .clickable { deleteTarget = null }
+                        .padding(horizontal = 22.dp, vertical = 10.dp)
+                ) {
+                    Text("إلغاء", style = FaturaType.labelLg, color = Navy)
+                }
+            }
+        )
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(Paper)) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -610,7 +788,22 @@ fun InvoicesScreen(
                         textAlign = TextAlign.Right
                     )
                     monthInvoices.forEach { invoice ->
-                        InvoiceRow(invoice = invoice, onClick = { onOpen(invoice) })
+                        InvoiceRow(
+                            invoice = invoice,
+                            expanded = actionsFor == invoice.id,
+                            onClick = {
+                                if (actionsFor == invoice.id) actionsFor = "" else onOpen(invoice)
+                            },
+                            onLongPress = { actionsFor = if (actionsFor == invoice.id) "" else invoice.id },
+                            onEdit = {
+                                actionsFor = ""
+                                onEdit(invoice)
+                            },
+                            onDelete = {
+                                actionsFor = ""
+                                deleteTarget = invoice
+                            }
+                        )
                         Spacer(Modifier.height(8.dp))
                     }
                 }
@@ -621,66 +814,85 @@ fun InvoicesScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun InvoiceRow(invoice: Invoice, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Surface, RoundedCornerShape(Dimens.cardRadius))
-            .border(1.dp, Line, RoundedCornerShape(Dimens.cardRadius))
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    invoice.customer.name.ifBlank { "بلا زبون" },
-                    style = FaturaType.titleMd,
-                    modifier = Modifier.weight(1f, fill = false),
-                    textAlign = TextAlign.Right,
-                    // Two lines at a large system font, and an ellipsis if it still does not fit:
-                    // a customer name is never silently cut.
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.width(8.dp))
-                // The hash and the digits are isolated together, so the hash cannot jump to the other end.
-                Text(ltr("#" + invoice.number.toString().padStart(4, '0')), style = FaturaType.monoSm)
-            }
-            Spacer(Modifier.height(2.dp))
-            Text(
-                ltr(formatDate(invoice.date)),
-                style = FaturaType.bodyMd,
-                color = Muted,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Right
-            )
-        }
-        Spacer(Modifier.width(10.dp))
-        // One line, like the design: amount then the PDF mark. The mark keeps its icon only when the
-        // row is too narrow for its label.
-        BoxWithConstraints {
-            val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-            val roomy = screenWidth >= 360
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(formatMoneyUi(invoice.total, invoice.money), style = FaturaType.titleLg, maxLines = 1)
-                Spacer(Modifier.width(8.dp))
-                Box(
-                    modifier = Modifier
-                        .background(Subtle, RoundedCornerShape(Dimens.chipRadius))
-                        .border(1.dp, Line, RoundedCornerShape(Dimens.chipRadius))
-                        .padding(horizontal = if (roomy) 8.dp else 6.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (roomy) {
-                        Text("PDF", style = FaturaType.monoSm)
-                    } else {
-                        Icon(Icons.Outlined.Description, contentDescription = "PDF", tint = Muted, modifier = Modifier.size(14.dp))
-                    }
+private fun InvoiceRow(
+    invoice: Invoice,
+    expanded: Boolean,
+    onClick: () -> Unit,
+    onLongPress: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(if (expanded) Subtle else Surface, RoundedCornerShape(Dimens.cardRadius))
+                .border(1.dp, if (expanded) Navy else Line, RoundedCornerShape(Dimens.cardRadius))
+                // A tap opens the document, a press and hold shows what can be done with it.
+                .combinedClickable(onClick = onClick, onLongClick = onLongPress)
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        invoice.customer.name.ifBlank { "بلا زبون" },
+                        style = FaturaType.titleMd,
+                        modifier = Modifier.weight(1f, fill = false),
+                        textAlign = TextAlign.Right,
+                        // Two lines at a large system font, and an ellipsis if it still does not fit:
+                        // a customer name is never silently cut.
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    // The hash and the digits are isolated together, so the hash cannot jump to the other end.
+                    Text(ltr("#" + invoice.number.toString().padStart(4, '0')), style = FaturaType.monoSm)
+                }
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TypeChip(invoice.type.title)
+                    Spacer(Modifier.width(6.dp))
+                    Text(ltr(formatDate(invoice.date)), style = FaturaType.bodyMd, color = Muted)
                 }
             }
+            Spacer(Modifier.width(10.dp))
+            Text(formatMoneyUi(invoice.total, invoice.money), style = FaturaType.titleLg, maxLines = 1)
         }
+        if (expanded) {
+            Spacer(Modifier.height(6.dp))
+            Column(
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .widthIn(min = 168.dp)
+                    .background(Surface, RoundedCornerShape(Dimens.cardRadius))
+                    .border(1.dp, Line, RoundedCornerShape(Dimens.cardRadius))
+            ) {
+                RowAction(text = "تعديل", icon = Icons.Outlined.Edit, danger = false, onClick = onEdit)
+                Hairline()
+                RowAction(text = "حذف", icon = Icons.Outlined.DeleteOutline, danger = true, onClick = onDelete)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowAction(text: String, icon: ImageVector, danger: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text,
+            style = FaturaType.labelLg,
+            color = if (danger) Orange else Navy,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Right
+        )
+        Spacer(Modifier.width(12.dp))
+        Icon(icon, contentDescription = null, tint = if (danger) Orange else Muted, modifier = Modifier.size(18.dp))
     }
 }
 
