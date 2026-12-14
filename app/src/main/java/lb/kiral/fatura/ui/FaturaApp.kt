@@ -73,6 +73,9 @@ fun FaturaApp(store: Store, filesDir: File) {
     // What this launch had to read from a `.bak`, said once, in the app's own words.
     val recovered = remember { store.recoveredFiles() }
     var recoveryAcknowledged by remember { mutableStateOf(false) }
+    // Files a newer version of the app wrote: not read, and never written over.
+    val newerFiles = remember { store.newerFiles() }
+    var newerAcknowledged by remember { mutableStateOf(false) }
 
     fun noteStoreResult(ok: Boolean) {
         if (ok) {
@@ -162,7 +165,7 @@ fun FaturaApp(store: Store, filesDir: File) {
             title = { Text("رجعت البيانات من نسخة محفوظة", style = FaturaType.headlineMd) },
             text = {
                 Text(
-                    "الملف كان مضروب، فرجّعنا آخر نسخة سليمة منه: ${recoveredArabic(recovered)}. " +
+                    "الملف كان مضروب، فرجّعنا آخر نسخة سليمة منه: ${filesArabic(recovered)}. " +
                         "راجعها، وأول حفظ بيكتب نسخة سليمة مكان الملف المضروب.",
                     style = FaturaType.bodyMd,
                     color = Muted
@@ -170,6 +173,26 @@ fun FaturaApp(store: Store, filesDir: File) {
             },
             confirmButton = {
                 TextButton(onClick = { recoveryAcknowledged = true }) { Text("حسناً", style = FaturaType.labelLg, color = Orange) }
+            }
+        )
+    }
+
+    if (newerFiles.isNotEmpty() && !newerAcknowledged) {
+        AlertDialog(
+            onDismissRequest = { newerAcknowledged = true },
+            containerColor = Surface,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(Dimens.cardRadius),
+            title = { Text("الملف من نسخة أحدث", style = FaturaType.headlineMd) },
+            text = {
+                Text(
+                    "${filesArabic(newerFiles)} مكتوبين بنسخة أحدث من التطبيق، فما قريناهم وما رح نكتب فوقهم. " +
+                        "حدّث التطبيق وبيضلّوا متل ما هم.",
+                    style = FaturaType.bodyMd,
+                    color = Muted
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { newerAcknowledged = true }) { Text("حسناً", style = FaturaType.labelLg, color = Orange) }
             }
         )
     }
@@ -493,8 +516,8 @@ private fun emptyInvoice(settings: Settings): Invoice = Invoice(
     items = listOf(LineItem())
 )
 
-/** The file names a person recognises, for the one message that says the data came back. */
-private fun recoveredArabic(files: Set<String>): String {
+/** The file names a person recognises, for the messages that name which files they are about. */
+private fun filesArabic(files: Set<String>): String {
     val names = mapOf(
         "invoices.json" to "الفواتير",
         "customers.json" to "الزبائن",

@@ -187,4 +187,56 @@ class StoreWriteTest {
         assertEquals(2, root.getJSONArray("items").length())
         assertEquals(listOf("قديمة", "جديدة"), store.loadNotes())
     }
+
+    @Test
+    fun aFileFromANewerVersionIsNotReadAndNotWrittenOver() {
+        val d = File(dir, "newer").apply { mkdirs() }
+        val newer = """{"format":2,"items":[{"id":"x","number":9}]}"""
+        File(d, "invoices.json").writeText(newer)
+        val store = Store(d)
+
+        assertEquals("a newer file must not be read as our data", 0, store.loadInvoices().size)
+        assertTrue(store.newerFiles().contains("invoices.json"))
+        assertNull("a newer file must not be replaced", store.saveInvoice(Invoice(number = 3)))
+        assertEquals("the file on disk is untouched", newer, File(d, "invoices.json").readText())
+    }
+
+    @Test
+    fun aNewerFileIsNotReplacedByTheOlderCopyBesideIt() {
+        val d = File(dir, "newer-bak").apply { mkdirs() }
+        val newer = """{"format":2,"items":[]}"""
+        File(d, "invoices.json").writeText(newer)
+        File(d, "invoices.json.bak").writeText("[]")
+        val store = Store(d)
+
+        assertEquals("an older backup must not stand in for a newer file", 0, store.loadInvoices().size)
+        assertNull(store.saveInvoice(Invoice(number = 1)))
+        assertEquals(newer, File(d, "invoices.json").readText())
+        assertEquals("[]", File(d, "invoices.json.bak").readText())
+    }
+
+    @Test
+    fun anObjectWithNoRecordsIsDamageNotAnEmptyList() {
+        val d = File(dir, "no-items").apply { mkdirs() }
+        File(d, "invoices.json").writeText("""{"format":1}""")
+        val store = Store(d)
+
+        assertEquals(0, store.loadInvoices().size)
+        assertTrue(store.damagedFiles().contains("invoices.json"))
+        assertNull("an object with no records is not an empty list to write over", store.saveInvoice(Invoice(number = 1)))
+        assertEquals("""{"format":1}""", File(d, "invoices.json").readText())
+    }
+
+    @Test
+    fun settingsFromANewerVersionAreNotHalfReadAndNotOverwritten() {
+        val d = File(dir, "newer-settings").apply { mkdirs() }
+        val newer = """{"format":2,"businessName":"متجر جديد","nextNumbers":{"INVOICE":40}}"""
+        File(d, "settings.json").writeText(newer)
+        val store = Store(d)
+
+        assertEquals("a newer settings file is not half read", "", store.loadSettings().businessName)
+        assertTrue(store.newerFiles().contains("settings.json"))
+        assertFalse(store.saveSettings(store.loadSettings().copy(businessName = "متجر")))
+        assertEquals(newer, File(d, "settings.json").readText())
+    }
 }
