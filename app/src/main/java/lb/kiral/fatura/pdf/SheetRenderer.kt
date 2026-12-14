@@ -279,26 +279,30 @@ class SheetRenderer(
             rows.add(Triple("المبلغ المدفوع", moneyLtr(invoice.paid), false))
             rows.add(Triple("الرصيد المستحق", moneyLtr(invoice.balance), true))
         }
+        // The totals sit at the left of an A4 page, under the last column, the way the reference
+        // prints them: the eye finishes the sheet there.
         val totalsW = 88f
         val totalRowH = 7f
         val totalsTop = y
+        val totalsLeft = left
+        val totalsRight = left + totalsW
         if (style.ruled) {
-            stroke(right - totalsW, totalsTop, totalsW, totalRowH * rows.size, NAVY, 0.3f, 1f)
+            stroke(totalsLeft, totalsTop, totalsW, totalRowH * rows.size, NAVY, 0.3f, 1f)
         }
         rows.forEachIndexed { index, (label, value, last) ->
             val rowTop = totalsTop + index * totalRowH
             val highlight = last && style.paidRows
-            if (highlight) fill(right - totalsW, rowTop, totalsW, totalRowH, style.bandColor.toInt())
+            if (highlight) fill(totalsLeft, rowTop, totalsW, totalRowH, style.bandColor.toInt())
             if (style.ruled) {
-                fill(right - 34f, rowTop, 34f, totalRowH, if (highlight) style.bandColor.toInt() else TINT)
-                if (index > 0) line(right - totalsW, rowTop, right, rowTop, LINE)
-                line(right - 34f, rowTop, right - 34f, rowTop + totalRowH, LINE)
+                fill(totalsRight - 34f, rowTop, 34f, totalRowH, if (highlight) style.bandColor.toInt() else TINT)
+                if (index > 0) line(totalsLeft, rowTop, totalsRight, rowTop, LINE)
+                line(totalsRight - 34f, rowTop, totalsRight - 34f, rowTop + totalRowH, LINE)
             } else if (index > 0) {
-                line(right - totalsW, rowTop, right, rowTop, LINE)
+                line(totalsLeft, rowTop, totalsRight, rowTop, LINE)
             }
             val color = if (highlight) Color.WHITE else NAVY
-            text(label, right - 2f, rowTop + 4.8f, paint(3.2f, color, true), Align.RIGHT)
-            text(value, right - 36f, rowTop + 4.8f, paint(3.5f, color, last, true), Align.RIGHT)
+            text(label, totalsRight - 2f, rowTop + 4.8f, paint(3.2f, color, true), Align.RIGHT)
+            text(value, totalsLeft + 2f, rowTop + 4.8f, paint(3.5f, color, last, true), Align.LEFT)
         }
         y = totalsTop + totalRowH * rows.size + 6f
 
