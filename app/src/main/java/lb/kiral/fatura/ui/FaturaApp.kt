@@ -44,7 +44,10 @@ fun FaturaApp(store: Store, filesDir: File) {
     val uriHandler = LocalUriHandler.current
 
     var screen by remember { mutableStateOf(Screen.BUILDER) }
+    // The clips are loaded once, off the tap path, and the switch follows the settings.
+    LaunchedEffect(Unit) { Sounds.load(context) }
     var settings by remember { mutableStateOf(store.loadSettings()) }
+    LaunchedEffect(settings.soundOn) { Sounds.setEnabled(settings.soundOn) }
     var invoices by remember { mutableStateOf(store.loadInvoices()) }
     var customers by remember { mutableStateOf(store.loadCustomers()) }
     var products by remember { mutableStateOf(store.loadProducts()) }
@@ -245,6 +248,7 @@ fun FaturaApp(store: Store, filesDir: File) {
                         // The record is kept in the same tap: a PDF on the phone with nothing in the
                         // list is a document he cannot find again.
                         val wasNew = invoice.id.isBlank()
+                        Sounds.done()
                         val saved = store.saveInvoice(invoice)
                         if (wasNew) {
                             val numbers = settings.nextNumbers.toMutableMap()

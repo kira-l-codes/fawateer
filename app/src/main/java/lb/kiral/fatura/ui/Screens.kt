@@ -320,7 +320,7 @@ fun CustomersScreen(
             title = { Text("حذف " + doomed.name + "؟", style = FaturaType.headlineMd) },
             text = { Text("رح ينحذف من قائمة الزبائن. الفواتير المحفوظة ما بتتأثر.", style = FaturaType.bodyMd, color = Muted) },
             confirmButton = {
-                TextButton(onClick = { onDelete(doomed); confirmDelete = null }) {
+                TextButton(onClick = { Sounds.done(); onDelete(doomed); confirmDelete = null }) {
                     Text("حذف", style = FaturaType.labelLg, color = Orange)
                 }
             },
@@ -749,6 +749,22 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         style = FaturaType.monoMd.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr)
                     )
+                }
+                Spacer(Modifier.height(Dimens.cardGap))
+
+                // Sound is his to turn off here, and the phone's silent mode still wins over it.
+                FaturaCard {
+                    Text("الأصوات", style = FaturaType.titleMd, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "نغمة قصيرة عند الحفظ والحذف وفتح ورقة. إذا كان الجوال صامتاً، ما في صوت.",
+                        style = FaturaType.bodyMd,
+                        color = Muted,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Right
+                    )
+                    Hairline()
+                    SheetSwitch("أصوات اللمس", settings.soundOn) { onSettings(settings.copy(soundOn = it)) }
                 }
                 Spacer(Modifier.height(Dimens.cardGap))
 

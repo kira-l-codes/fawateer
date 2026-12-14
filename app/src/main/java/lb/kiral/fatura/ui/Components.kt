@@ -321,7 +321,7 @@ fun NavItem(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier.height(64.dp).clickable { onClick() },
+        modifier = modifier.height(64.dp).clickable { Sounds.tap(); onClick() },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
@@ -376,7 +376,7 @@ fun FaturaBottomBar(
                 .offset(y = (-12).dp)
                 .size(56.dp)
                 .background(Orange, CircleShape)
-                .clickable { onNew() },
+                .clickable { Sounds.tap(); onNew() },
             contentAlignment = Alignment.Center
         ) {
             Icon(Icons.Outlined.Add, contentDescription = "فاتورة جديدة", tint = Surface, modifier = Modifier.size(26.dp))

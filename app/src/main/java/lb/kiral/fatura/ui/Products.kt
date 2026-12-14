@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -101,7 +102,7 @@ fun ProductsScreen(
             title = { Text("حذف " + doomed.name + "؟", style = FaturaType.headlineMd) },
             text = { Text("رح ينحذف من المنتجات. الفواتير المحفوظة ما بتتأثر.", style = FaturaType.bodyMd, color = Muted) },
             confirmButton = {
-                TextButton(onClick = { onDelete(doomed); confirmDelete = null }) {
+                TextButton(onClick = { Sounds.done(); onDelete(doomed); confirmDelete = null }) {
                     Text("حذف", style = FaturaType.labelLg, color = Orange)
                 }
             },
@@ -133,7 +134,7 @@ fun ProductsScreen(
                         modifier = Modifier
                             .height(44.dp)
                             .background(Orange, RoundedCornerShape(Dimens.fieldRadius))
-                            .clickable { adding = true }
+                            .clickable { Sounds.tap(); adding = true }
                             .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -175,7 +176,10 @@ fun ProductsScreen(
                         shown.forEachIndexed { index, product ->
                             ProductRow(
                                 product = product,
-                                onClick = { if (picking) onPick(product) else editing = product },
+                                onClick = {
+                                    Sounds.tap()
+                                    if (picking) onPick(product) else editing = product
+                                },
                                 onLongClick = { confirmDelete = product }
                             )
                             if (index != shown.lastIndex) Hairline()
@@ -205,6 +209,7 @@ fun ProductsScreen(
                 money = draftMoney,
                 onDismiss = { adding = false; editing = null },
                 onSave = { value, replaced ->
+                    Sounds.done()
                     onSave(value, replaced)
                     adding = false
                     editing = null
@@ -301,34 +306,58 @@ private fun ProductSheet(
     var currency by remember { mutableStateOf(initial?.money ?: money) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-    Box(modifier = Modifier.fillMaxSize().background(Navy.copy(alpha = 0.28f)).clickable { onDismiss() })
-    Column(
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .fillMaxWidth()
-            .background(Surface, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-            .padding(horizontal = Dimens.gutter, vertical = 16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                if (initial == null) "منتج جديد" else "تعديل المنتج",
-                style = FaturaType.headlineMd,
-                modifier = Modifier.weight(1f),
-                textAlign = TextAlign.Right
-            )
-            Box(modifier = Modifier.size(36.dp).clickable { onDismiss() }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Close, contentDescription = "إغلاق", tint = Muted, modifier = Modifier.size(18.dp))
+        Box(modifier = Modifier.fillMaxSize().background(Navy.copy(alpha = 0.28f)).clickable { onDismiss() })
+        // The sheet is bounded by the screen and lifts itself above the keyboard, so the save button
+        // never ends up underneath the keys. Only the fields scroll; the actions stay put.
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .imePadding()
+                .background(Surface, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.gutter).padding(top = 16.dp)
+            ) {
+                Text(
+                    if (initial == null) "منتج جديد" else "تعديل المنتج",
+                    style = FaturaType.headlineMd,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Right
+                )
+                Box(modifier = Modifier.size(36.dp).clickable { onDismiss() }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Close, contentDescription = "إغلاق", tint = Muted, modifier = Modifier.size(18.dp))
+                }
             }
-        }
-        Spacer(Modifier.height(12.dp))
-        Text("الاسم", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
-        Spacer(Modifier.height(6.dp))
-        FaturaField(value = name, onValueChange = { name = it }, placeholder = "مثال: دهان أبيض 20 لتر")
 
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("السعر", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Dimens.gutter)
+                    .padding(top = 8.dp, bottom = 8.dp)
+            ) {
+                Text("الاسم", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+                Spacer(Modifier.height(6.dp))
+                FaturaField(value = name, onValueChange = { name = it }, placeholder = "مثال: دهان أبيض 20 لتر")
+
+                Spacer(Modifier.height(12.dp))
+                // The currency sits on the label line, next to the word it belongs to, so the price
+                // keeps the full width and cannot be squeezed out of the sheet.
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "السعر",
+                        style = FaturaType.small,
+                        color = Muted,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Right
+                    )
+                    SegmentedControl(
+                        options = Money.entries.map { it.label to (currency == it) },
+                        onSelect = { index -> currency = Money.entries[index] }
+                    )
+                }
                 Spacer(Modifier.height(6.dp))
                 FaturaField(
                     value = priceText,
@@ -338,67 +367,58 @@ private fun ProductSheet(
                     prefix = if (currency == Money.USD) "$" else "ل.ل",
                     align = TextAlign.Left
                 )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text("العملة", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
-                Spacer(Modifier.height(6.dp))
-                SegmentedControl(
-                    options = Money.entries.map { it.label to (currency == it) },
-                    onSelect = { index -> currency = Money.entries[index] }
-                )
-            }
-        }
 
-        Spacer(Modifier.height(12.dp))
-        Text("الوحدة", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
-        Spacer(Modifier.height(6.dp))
-        FaturaField(value = unit, onValueChange = { unit = it }, placeholder = "كغ، لتر، قطعة…")
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            UNIT_PICKS.forEach { pick ->
-                val selected = unit == pick
-                Box(
-                    modifier = Modifier
-                        .heightIn(min = 32.dp)
-                        .background(if (selected) Navy else Subtle, RoundedCornerShape(Dimens.chipRadius))
-                        .clickable { unit = pick }
-                        .padding(horizontal = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(pick, style = FaturaType.small, color = if (selected) Surface else Navy)
+                Spacer(Modifier.height(12.dp))
+                Text("الوحدة", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+                Spacer(Modifier.height(6.dp))
+                FaturaField(value = unit, onValueChange = { unit = it }, placeholder = "كغ، لتر، قطعة…")
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    UNIT_PICKS.forEach { pick ->
+                        val selected = unit == pick
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 32.dp)
+                                .background(if (selected) Navy else Subtle, RoundedCornerShape(Dimens.chipRadius))
+                                .clickable { unit = pick }
+                                .padding(horizontal = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(pick, style = FaturaType.small, color = if (selected) Surface else Navy)
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.gutter).padding(top = 4.dp, bottom = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                    Text("إلغاء", style = FaturaType.labelLg, color = Muted)
+                }
+                Spacer(Modifier.width(10.dp))
+                Box(modifier = Modifier.weight(2f)) {
+                    PrimaryButton(
+                        text = if (initial == null) "أضف المنتج" else "حفظ التعديل",
+                        onClick = {
+                            val clean = name.trim()
+                            if (clean.isNotEmpty()) {
+                                onSave(
+                                    Product(
+                                        name = clean,
+                                        price = priceText.toDoubleOrNull() ?: 0.0,
+                                        unit = unit.trim(),
+                                        money = currency
+                                    ),
+                                    initial
+                                )
+                            }
+                        }
+                    )
                 }
             }
         }
-
-        Spacer(Modifier.height(16.dp))
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
-                Text("إلغاء", style = FaturaType.labelLg, color = Muted)
-            }
-            Spacer(Modifier.width(10.dp))
-            Box(modifier = Modifier.weight(2f)) {
-                PrimaryButton(
-                    text = if (initial == null) "أضف المنتج" else "حفظ التعديل",
-                    onClick = {
-                        val clean = name.trim()
-                        if (clean.isNotEmpty()) {
-                            onSave(
-                                Product(
-                                    name = clean,
-                                    price = priceText.toDoubleOrNull() ?: 0.0,
-                                    unit = unit.trim(),
-                                    money = currency
-                                ),
-                                initial
-                            )
-                        }
-                    }
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-    }
     }
 }
 
