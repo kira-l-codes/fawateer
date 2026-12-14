@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -219,6 +220,43 @@ class EvidenceTest {
             runCatching { rule.onAllNodesWithText("رقم الفاتورة").onFirst().performScrollTo() }
             Thread.sleep(600)
         }
+
+        // The date row opens a calendar, and the day that is tapped is the day the invoice carries.
+        step("1f-date-picker", "تم") {
+            runCatching { rule.onAllNodesWithText("التاريخ").onFirst().performScrollTo() }
+            Thread.sleep(300)
+            runCatching { rule.onAllNodesWithText("التاريخ").onFirst().performTouchInput { click() } }
+            Thread.sleep(900)
+        }
+        runCatching { rule.onAllNodesWithText("20").onFirst().performTouchInput { click() } }
+        Thread.sleep(400)
+        runCatching { tap("تم") }
+        Thread.sleep(800)
+        // Gated on the date row being there; the day itself is read off the capture, because the row
+        // wraps its date in direction marks and an exact text match cannot see it.
+        step("1g-date-changed", "التاريخ")
+
+        // The keyboard must not sit on top of what is being typed: with the totals bar still in view
+        // above the keyboard, the sheet has shrunk instead of being covered.
+        step("1h-keyboard", "الإجمالي") {
+            val fields = rule.onAllNodes(hasSetTextAction())
+            runCatching { fields[3].performScrollTo() }
+            Thread.sleep(300)
+            runCatching { fields[3].performTouchInput { click() } }
+            Thread.sleep(1200)
+        }
+        // Next in the keyboard walks to the following field instead of closing the keyboard.
+        step("1i-ime-next", "اسم الصنف") {
+            val fields = rule.onAllNodes(hasSetTextAction())
+            runCatching { fields[0].performScrollTo() }
+            Thread.sleep(300)
+            runCatching { fields[0].performTouchInput { click() } }
+            Thread.sleep(900)
+            runCatching { fields[0].performImeAction() }
+            Thread.sleep(900)
+        }
+        Espresso.closeSoftKeyboard()
+        Thread.sleep(600)
 
         // The note row against the tear line, so the fade is shown with real content behind it.
         step("1e-builder-note", "يُرجى التحقق من الكميات عند الاستلام") {
