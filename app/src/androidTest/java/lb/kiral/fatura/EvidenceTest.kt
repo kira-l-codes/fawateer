@@ -435,17 +435,23 @@ class EvidenceTest {
             Triple("360dp", "720x1280", "320"),
             Triple("320dp", "480x800", "240")
         )
-        for ((name, size, density) in sizes) {
-            readShell(ui, "wm size $size")
-            readShell(ui, "wm density $density")
-            Thread.sleep(1800)
+        try {
+            for ((name, size, density) in sizes) {
+                readShell(ui, "wm size $size")
+                readShell(ui, "wm density $density")
+                Thread.sleep(2000)
+                rule.waitForIdle()
+                // A new width restarts the activity, and the app comes back on the builder. Walk
+                // back to the list so the bar is in the picture rather than the builder.
+                runCatching { toList() }.onFailure { problems.add("bar-$name: no list (${it.message})") }
+                runCatching { capture("bar-$name") }.onFailure { problems.add("bar-$name: ${it.message}") }
+            }
+        } finally {
+            readShell(ui, "wm size reset")
+            readShell(ui, "wm density reset")
+            Thread.sleep(1500)
             rule.waitForIdle()
-            runCatching { capture("bar-$name") }.onFailure { problems.add("bar-$name: ${it.message}") }
         }
-        readShell(ui, "wm size reset")
-        readShell(ui, "wm density reset")
-        Thread.sleep(1200)
-        rule.waitForIdle()
     }
 
     @Test
