@@ -481,10 +481,13 @@ class EvidenceTest {
         assertTrue("the price label is on the sheet", onScreen("السعر"))
         capture("products-5-sheet")
 
+        // The catalog's search field is still in the tree behind the sheet, so the editable fields
+        // are: search, the name, then the price. Typing into the wrong one filled the name with the
+        // price and left the price empty in the first attempt at this capture.
         val fields = rule.onAllNodes(hasSetTextAction())
-        fields[0].performTextInput("دهان أبيض 20 لتر")
+        fields[1].performTextInput("دهان أبيض 20 لتر")
         rule.waitForIdle()
-        fields[1].performTextInput("35")
+        fields[2].performTextInput("35")
         rule.waitForIdle()
         // Captured with the keyboard deliberately up: the picture is the proof that the action is
         // still on screen while typing.
