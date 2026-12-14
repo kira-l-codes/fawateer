@@ -66,6 +66,8 @@ jobs:
   emulator:
     name: Emulator smoke test
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -144,3 +146,22 @@ jobs:
           name: evidence
           path: evidence
           if-no-files-found: warn
+      # A run's screens are only useful if a person can open them without a token. When the commit
+      # asks for it with [evidence], the captures are pushed to a throwaway branch that gets deleted
+      # once they have been looked at. Nothing here touches main.
+      - name: Publish the screens on a throwaway branch
+        if: always() && contains(github.event.head_commit.message, '[evidence]')
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          cd "$RUNNER_TEMP"
+          rm -rf ev && mkdir ev && cd ev
+          git init -q
+          git config user.name "fawateer-ci"
+          git config user.email "ci@users.noreply.github.com"
+          cp -r "$GITHUB_WORKSPACE/evidence/." . 2>/dev/null || true
+          ls -l
+          git add -A
+          git commit -qm "evidence ${GITHUB_SHA}"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/evidence
