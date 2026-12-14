@@ -65,9 +65,7 @@ jobs:
         run: gradle :app:testDebugUnitTest --console=plain --stacktrace
 
       - name: Build the signed release APK
-        run: |
-          set -o pipefail
-          gradle :app:assembleRelease --console=plain --stacktrace 2>&1 | tee /tmp/release.log || { echo "::error::$(grep -m6 -E '^e: |error: |FAILURE|Caused by|FAILED|Execution failed|Missing class|What went wrong' /tmp/release.log | tr '\n' '|' | cut -c1-1400)"; exit 1; }
+        run: gradle :app:assembleRelease --console=plain --stacktrace
 
       - name: Verify the artifact
         run: |
@@ -95,22 +93,6 @@ jobs:
               --notes "Signed release build. Install over the previous version; data on the phone is kept."
           fi
           gh release upload "$GITHUB_REF_NAME" "fawateer-${GITHUB_REF_NAME}.apk" --clobber
-
-      - name: Keep the build log
-        if: always()
-        run: |
-          set -euo pipefail
-          test -f /tmp/release.log || exit 0
-          mkdir -p /tmp/relog
-          cp /tmp/release.log /tmp/relog/release.log
-          cd /tmp/relog
-          git init -q .
-          git checkout -q -b relog
-          git add -A
-          git -c user.name=ci -c user.email=ci@localhost commit -q -m "Release build log for ${GITHUB_REF_NAME}" || exit 0
-          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" relog:relog
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: actions/upload-artifact@v4
         with:
