@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,11 +51,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.BitmapPainter
@@ -70,6 +75,7 @@ import lb.kiral.fatura.Invoice
 import lb.kiral.fatura.Money
 import lb.kiral.fatura.PaperSize
 import lb.kiral.fatura.data.Settings
+import lb.kiral.fatura.pdf.InvoicePdf
 import lb.kiral.fatura.formatDate
 import lb.kiral.fatura.formatMoneyUi
 import lb.kiral.fatura.ltr
@@ -112,33 +118,50 @@ fun PreviewScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Paper)) {
-        val previewScroll = rememberScrollState()
-        LaunchedEffect(paper) { previewScroll.scrollTo(0) }
         Column(modifier = Modifier.fillMaxSize()) {
             FaturaTopBar(title = previewTitle(invoice.type), onBack = onBack)
 
-            Column(
-                modifier = Modifier.weight(1f).verticalScroll(previewScroll).padding(horizontal = Dimens.gutter)
+            // The whole page has to be visible above the buttons: a preview you have to scroll to see
+            // the total is not a preview. The sheet is laid out at full width and scaled down only
+            // when it is taller than the room it has.
+            BoxWithConstraints(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimens.gutter, vertical = 12.dp)
             ) {
-                Spacer(Modifier.height(16.dp))
-                InvoicePage(invoice = invoice, settings = settings, paper = paper)
-                SerratedEdge(color = Surface)
-                Spacer(Modifier.height(12.dp))
-
-                // Paper size sits next to the actions, where it is used.
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text("الورق", style = FaturaType.labelLg, color = Muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
-                    SegmentedControl(
-                        options = PaperSize.entries.map { it.label to (paper == it) },
-                        onSelect = { index -> onPaperChange(PaperSize.entries[index]) }
-                    )
+                val room = constraints.maxHeight.toFloat()
+                var sheet by remember { mutableStateOf(0) }
+                val fit = if (sheet > 0 && sheet > room) room / sheet else 1f
+                Box(modifier = Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.TopCenter) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { sheet = it.height.toFloat() }
+                            .graphicsLayer {
+                                scaleX = fit
+                                scaleY = fit
+                                transformOrigin = TransformOrigin(0.5f, 0f)
+                            }
+                    ) {
+                        InvoicePage(invoice = invoice, settings = settings, paper = paper)
+                        SerratedEdge(color = Surface)
+                    }
                 }
-                Spacer(Modifier.height(16.dp))
             }
 
             Column(modifier = Modifier.fillMaxWidth().background(Surface)) {
                 Hairline()
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.gutter, vertical = 12.dp)) {
+                    // Paper size sits next to the actions, where it is used.
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text("الورق", style = FaturaType.labelLg, color = Muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
+                        SegmentedControl(
+                            options = PaperSize.entries.map { it.label to (paper == it) },
+                            onSelect = { index -> onPaperChange(PaperSize.entries[index]) }
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
                     PrimaryButton(text = "مشاركة PDF", onClick = onShare, icon = Icons.Outlined.Share)
                     Spacer(Modifier.height(8.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,15 +199,38 @@ private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize) 
                 if (settings.logoPath.isBlank()) null
                 else runCatching { BitmapFactory.decodeFile(settings.logoPath) }.getOrNull()
             }
+            val logoSize = if (compact) 32.dp else 44.dp
             if (logo != null) {
                 Image(
                     painter = BitmapPainter(logo.asImageBitmap()),
                     contentDescription = "الشعار",
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(if (compact) 32.dp else 44.dp).clip(RoundedCornerShape(Dimens.chipRadius))
+                    modifier = Modifier.size(logoSize).clip(RoundedCornerShape(Dimens.chipRadius))
                 )
-                Spacer(Modifier.width(10.dp))
+            } else {
+                // A fresh install has no logo: the same dashed placeholder the settings screen uses,
+                // so the first invoice already looks like the design instead of an empty corner.
+                Box(
+                    modifier = Modifier
+                        .size(logoSize)
+                        .drawBehind {
+                            drawCircle(
+                                color = Muted.copy(alpha = 0.55f),
+                                radius = size.minDimension / 2f - 1.dp.toPx(),
+                                style = Stroke(width = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Outlined.Storefront,
+                        contentDescription = null,
+                        tint = Muted,
+                        modifier = Modifier.size(if (compact) 16.dp else 20.dp)
+                    )
+                }
             }
+            Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     settings.businessName.ifBlank { invoice.type.title },
@@ -294,6 +340,15 @@ private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize) 
                 modifier = Modifier.fillMaxWidth()
             )
         }
+        Spacer(Modifier.height(14.dp))
+        // The design ends the sheet with this line, and the PDF carries the same words.
+        Text(
+            InvoicePdf.FOOTER,
+            style = FaturaType.small,
+            color = Muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -492,7 +547,7 @@ private fun InvoiceRow(invoice: Invoice, onClick: () -> Unit) {
             .background(Surface, RoundedCornerShape(Dimens.cardRadius))
             .border(1.dp, Line, RoundedCornerShape(Dimens.cardRadius))
             .clickable { onClick() }
-            .padding(16.dp),
+            .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {

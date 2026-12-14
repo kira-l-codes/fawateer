@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -135,13 +136,20 @@ class EvidenceTest {
             if (onScreen("إضافة أول صنف")) tap("إضافة أول صنف") else tap("إضافة صنف")
             tap("إضافة صنف")
             rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput("زيت زيتون بكر 1 لتر")
+            rule.waitForIdle()
             rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput("أرز بسمتي 5 كغ")
-            // Prices, so no capture ever shows an invoice worth $0.00. Empty price fields carry the
-            // "0" placeholder and come before the discount field in the tree.
-            runCatching { rule.onAllNodesWithText("0").onFirst().performTextInput("15") }
-            Thread.sleep(300)
-            runCatching { rule.onAllNodesWithText("0").onFirst().performTextInput("12.5") }
-            Thread.sleep(300)
+            rule.waitForIdle()
+            // Prices, so no capture ever shows an invoice worth $0.00. With two lines the editable
+            // fields are: name one, price one, name two, price two, then the discount. Going by
+            // position beats going by placeholder text, which a field loses the moment it is typed in.
+            val fields = rule.onAllNodes(hasSetTextAction())
+            fields[1].performTextInput("15")
+            rule.waitForIdle()
+            fields[3].performTextInput("12.5")
+            rule.waitForIdle()
+            // A capture with the keyboard up hides half the form and is not what the design shows.
+            Espresso.closeSoftKeyboard()
+            rule.waitForIdle()
         }
 
         step("1c-builder-end", "إضافة صنف") {
@@ -160,11 +168,22 @@ class EvidenceTest {
             tap("اختيار زبون")
             Thread.sleep(600)
         }
+
+        step("3b-new-customer", "الاسم") {
+            tap("زبون جديد")
+            Thread.sleep(700)
+            runCatching { rule.onAllNodesWithText("الاسم").onFirst().performScrollTo() }
+            Thread.sleep(400)
+        }
+        // Fold the form away again so the pick below sees the list.
+        runCatching { tap("زبون جديد") }
+        Thread.sleep(500)
         // Put a real customer on the invoice, so the preview shows a name and a phone. The clickable
         // is the row, not the text inside it, so the row is found by what it contains.
         // A raw touch at the row's own coordinates: the row carries the click, the text inside it does
         // not, so asking the text node to click is a silent no-op.
         runCatching {
+            rule.onAllNodesWithText("بقالة الأمل").onFirst().performScrollTo()
             rule.onAllNodesWithText("بقالة الأمل").onFirst().performTouchInput { click() }
         }
         Thread.sleep(900)
@@ -307,6 +326,11 @@ class EvidenceTest {
         Thread.sleep(400)
         tap("إضافة صنف")
         rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput("صنف للتجربة")
+        rule.waitForIdle()
+        // A saved row that reads $0.00 makes the whole list look like a mock-up.
+        runCatching { rule.onAllNodes(hasSetTextAction())[1].performTextInput("20") }
+        rule.waitForIdle()
+        Espresso.closeSoftKeyboard()
         runCatching { rule.onAllNodesWithText("معاينة الفاتورة").onFirst().performScrollTo() }
         Thread.sleep(300)
         tap("معاينة الفاتورة")
@@ -332,11 +356,16 @@ class EvidenceTest {
             rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput(it)
             Thread.sleep(150)
         }
+        runCatching { rule.onAllNodes(hasSetTextAction())[1].performTextInput("15") }
+        runCatching { rule.onAllNodes(hasSetTextAction())[3].performTextInput("12.5") }
+        runCatching { rule.onAllNodes(hasSetTextAction())[5].performTextInput("5") }
+        Espresso.closeSoftKeyboard()
+        rule.waitForIdle()
         capture("sweep-flow-1-builder-three-items")
         runCatching { tap("اختيار زبون") }
         Thread.sleep(500)
-        runCatching { rule.onAllNodesWithText("بقالة الأمل").onFirst().performClick() }
-        Thread.sleep(500)
+        runCatching { rule.onAllNodesWithText("بقالة الأمل").onFirst().performTouchInput { click() } }
+        Thread.sleep(700)
         runCatching { tap("بلا ملاحظة") }
         Thread.sleep(400)
         runCatching { rule.onAllNodesWithText("إغلاق").onFirst().performClick() }
@@ -551,18 +580,6 @@ class EvidenceTest {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             val store = Store(context.filesDir)
 
-            val logo = File(context.filesDir, "logo.bin")
-            val bitmap = Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-            canvas.drawColor(Color.rgb(20, 36, 59))
-            val paint = Paint().apply {
-                color = Color.rgb(196, 85, 31)
-                isAntiAlias = true
-                textSize = 120f
-            }
-            canvas.drawText("م", 60f, 170f, paint)
-            FileOutputStream(logo).use { output -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, output) }
-
             // Seed through the app's own numbering rules: distinct numbers in sequence per document
             // type, and the counters left where a real shop would be, so nothing in the list carries
             // a number the app itself would never hand out.
@@ -578,7 +595,7 @@ class EvidenceTest {
                 Settings(
                     businessName = "مؤسسة التوزيع السريع",
                     phone = "+961 71 234 567",
-                    logoPath = logo.absolutePath,
+                    logoPath = "",
                     paper = PaperSize.A4,
                     nextNumbers = mapOf(DocType.INVOICE to 43, DocType.QUOTE to 7, DocType.RECEIPT to 4)
                 )

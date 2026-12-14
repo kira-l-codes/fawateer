@@ -28,6 +28,9 @@ object InvoicePdf {
     private const val LINE = 0xFFE2DCD2.toInt()
     private const val PAPER = 0xFFFBF9F6.toInt()
 
+    /** The closing line the design ends every document with. */
+    const val FOOTER = "شكراً لتعاملكم معنا — الدفع نقداً عند الاستلام"
+
     fun write(invoice: Invoice, settings: Settings, file: File, paper: PaperSize) {
         file.parentFile?.mkdirs()
         val document = PdfDocument()
@@ -163,7 +166,7 @@ object InvoicePdf {
                 noteY += 13f
             }
         }
-        text(canvas, "شكراً لتعاملكم معنا", width / 2f, height - 40f, paint(10f, MUTED), true)
+        text(canvas, FOOTER, width / 2f, height - 40f, paint(10f, MUTED), true)
 
         document.finishPage(page)
     }
@@ -174,7 +177,7 @@ object InvoicePdf {
         val right = width - margin
         val left = margin
         val usable = right - left
-        val height = (200 + invoice.items.size * 34 + if (invoice.note.isBlank()) 0 else 40).coerceAtLeast(300)
+        val height = (225 + invoice.items.size * 34 + if (invoice.note.isBlank()) 0 else 40).coerceAtLeast(320)
 
         val page = document.startPage(PdfDocument.PageInfo.Builder(width, height, 1).create())
         val canvas = page.canvas
@@ -237,6 +240,8 @@ object InvoicePdf {
                 y += 11f
             }
         }
+        y += 10f
+        text(canvas, FOOTER, right, y, paint(8f, MUTED), true)
 
         document.finishPage(page)
     }
