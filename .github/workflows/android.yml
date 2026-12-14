@@ -66,6 +66,8 @@ jobs:
   emulator:
     name: Emulator smoke test
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -144,3 +146,19 @@ jobs:
           name: evidence
           path: evidence
           if-no-files-found: warn
+
+      # Temporary: the captures on a branch of their own so they can be opened without a download.
+      # Removed again as soon as this round's evidence is read.
+      - name: Publish the evidence on the evidence branch
+        if: always()
+        run: |
+          set -euo pipefail
+          test -d evidence || exit 0
+          cd evidence
+          git init -q .
+          git checkout -q -b evidence
+          git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -q -m "Evidence for ${GITHUB_SHA}" || exit 0
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" evidence:evidence
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
