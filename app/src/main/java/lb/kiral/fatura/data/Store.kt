@@ -24,6 +24,9 @@ import java.util.UUID
 class Store(private val dir: File) {
 
     private val invoicesFile = File(dir, "invoices.json")
+
+    /** The invoices that are not invoices yet: written as he types, and gone once one is saved. */
+    private val draftsFile = File(dir, "drafts.json")
     private val customersFile = File(dir, "customers.json")
     private val notesFile = File(dir, "notes.json")
     private val productsFile = File(dir, "products.json")
@@ -130,6 +133,43 @@ class Store(private val dir: File) {
             date = json.optLong("date", System.currentTimeMillis()),
             paid = json.optDouble("paid", 0.0)
         )
+    }
+
+    // ------------------------------------------------------------------ drafts
+
+    /**
+     * The invoices in progress. A draft is the same shape as an invoice but carries no number, so
+     * it can never be mistaken for a document he handed to someone, and it can never take a number
+     * that a real invoice then repeats.
+     */
+    fun loadDrafts(): List<Invoice> {
+        val array = readArray(draftsFile) ?: return emptyList()
+        return runCatching {
+            (0 until array.length()).map { invoiceFrom(array.getJSONObject(it)) }
+        }.getOrDefault(emptyList())
+    }
+
+    /**
+     * Writes one draft and hands it back with its id, or null when nothing was written.
+     *
+     * A draft with no id is a new one and gets an id here, so a second unfinished invoice joins the
+     * first instead of replacing it. The number is always stored as zero: the number a draft shows
+     * on screen is the next one, and it is only taken when he saves.
+     */
+    fun saveDraft(draft: Invoice): Invoice? {
+        val stored = draft.copy(
+            id = draft.id.ifBlank { UUID.randomUUID().toString() },
+            number = 0
+        )
+        val all = loadDrafts().toMutableList()
+        val index = all.indexOfFirst { it.id == stored.id }
+        if (index >= 0) all[index] = stored else all.add(0, stored)
+        return if (writeText(draftsFile, invoicesToJson(all))) stored else null
+    }
+
+    fun deleteDraft(id: String): Boolean {
+        val all = loadDrafts().filterNot { it.id == id }
+        return writeText(draftsFile, invoicesToJson(all))
     }
 
     // --------------------------------------------------------------- customers

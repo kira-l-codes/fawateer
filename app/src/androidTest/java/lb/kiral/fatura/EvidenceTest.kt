@@ -304,6 +304,54 @@ class EvidenceTest {
             Thread.sleep(1000)
         }
 
+        // An invoice started and left unsaved: it has to come back on its own, without a save.
+        // The first row of the customer list is used on purpose: it needs no scrolling, and the rows
+        // further down sit under the bottom bar, where a touch lands on the bar and the pick does
+        // nothing at all. Its name is one the sweep below does not use.
+        step("8-builder-draft", "رقم الفاتورة") {
+            tapDesc("فاتورة جديدة")
+            Thread.sleep(900)
+            tap("اختيار زبون")
+            Thread.sleep(1000)
+            rule.onAllNodesWithText("بقالة الزهراء").onFirst().performTouchInput { click() }
+            Thread.sleep(1400)
+            // The pick closes the list by itself; if it did not take, one more touch, then let the
+            // capture say what happened rather than looping.
+            if (!onScreen("رقم الفاتورة")) {
+                runCatching { rule.onAllNodesWithText("بقالة الزهراء").onFirst().performTouchInput { click() } }
+                Thread.sleep(1400)
+            }
+            // One line with a price, so the draft reads like an invoice in progress and not an empty
+            // form. If the form refuses, the customer alone still makes it a draft worth keeping.
+            runCatching {
+                if (onScreen("إضافة أول صنف")) tap("إضافة أول صنف") else tap("إضافة صنف")
+                tap("إضافة صنف")
+                rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput("سكر ناعم 1 كغ")
+                rule.waitForIdle()
+                val fields = rule.onAllNodes(hasSetTextAction())
+                fields[1].performTextInput("9")
+                rule.waitForIdle()
+                Espresso.closeSoftKeyboard()
+            }
+            // The draft is written two seconds after the last change: the wait is the feature.
+            Thread.sleep(4000)
+        }
+
+        step("8b-invoices-with-draft", "مسودة") {
+            tapDesc("رجوع")
+            Thread.sleep(1400)
+        }
+
+        // Tapping the draft reopens it in the editor with the customer still on it. The chip is what
+        // is tapped, and the row under it carries the click.
+        step("8c-builder-reopened-draft", "رقم الفاتورة") {
+            rule.onAllNodesWithText("مسودة").onFirst().performTouchInput { click() }
+            Thread.sleep(1400)
+        }
+        // Back to the list, so the settings captures that follow start where they always did.
+        runCatching { tapDesc("رجوع") }
+        Thread.sleep(1000)
+
         step("7-settings", "حول التطبيق") {
             tapDesc("الإعدادات")
             Thread.sleep(900)
@@ -374,9 +422,15 @@ class EvidenceTest {
         false
     }.getOrDefault(false)
 
-    /** Holds a row down by the customer name it shows, which is what opens its actions. */
+    /**
+     * Holds a row down by the customer name it shows, which is what opens its actions.
+     *
+     * The unfinished invoices sit at the top of the list, and a draft can carry the same customer
+     * name as a saved invoice, so the last row with that name is the saved one. A draft row offers
+     * only «حذف المسودة»; a saved invoice offers «تعديل» and «حذف».
+     */
     private fun holdRow(text: String) {
-        val node = rule.onAllNodesWithText(text).onFirst()
+        val node = rule.onAllNodesWithText(text).onLast()
         runCatching { node.performScrollTo() }
         Thread.sleep(200)
         node.performTouchInput { longClick() }
