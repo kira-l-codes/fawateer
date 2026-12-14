@@ -534,7 +534,9 @@ fun FaturaApp(store: Store, filesDir: File) {
                         name = product.name,
                         qty = 1,
                         unitPrice = product.price,
-                        desc = product.unit
+                        // The product's own description fills the line's description. A product that
+                        // has none keeps doing what it always did: its unit goes there instead.
+                        desc = product.desc.ifBlank { product.unit }
                     )
                 )
                 productsFromBuilder = false

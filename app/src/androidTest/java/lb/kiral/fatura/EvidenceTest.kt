@@ -483,7 +483,8 @@ class EvidenceTest {
     fun sweepProducts() {
         val store = Store(context.filesDir)
         listOf(
-            Product("دهان بلاستيك أبيض 20 لتر", 35.0, "علبة", Money.USD),
+            // The first one describes itself, so the line it becomes shows the description it carried.
+            Product("دهان بلاستيك أبيض 20 لتر", 35.0, "علبة", Money.USD, "دهان مائي للجدران الداخلية"),
             Product("دهان بلاستيك كريمي 20 لتر", 38.0, "علبة", Money.USD),
             Product("سيلر مائي 18 لتر", 22.0, "علبة", Money.USD),
             Product("تنر 4 لتر", 9.0, "علبة", Money.USD),
@@ -538,16 +539,26 @@ class EvidenceTest {
         // The catalog's search field is still in the tree behind the sheet, so the editable fields
         // are: search, the name, then the price. Typing into the wrong one filled the name with the
         // price and left the price empty in the first attempt at this capture.
+        // With the description field in, the editable fields are: search, the name, the description,
+        // the price, then the unit.
         val fields = rule.onAllNodes(hasSetTextAction())
         fields[1].performTextInput("دهان أبيض 20 لتر")
         rule.waitForIdle()
-        fields[2].performTextInput("35")
+        fields[3].performTextInput("35")
         rule.waitForIdle()
         // Captured with the keyboard deliberately up: the picture is the proof that the action is
         // still on screen while typing.
         capture("products-6-sheet-keyboard")
         Espresso.closeSoftKeyboard()
         rule.waitForIdle()
+
+        // The description is optional, and this is what it looks like filled: the field sits under
+        // the name, in the same shape as the line's own description.
+        fields[2].performTextInput("عبوة 20 لتر، أبيض مطفي")
+        rule.waitForIdle()
+        Espresso.closeSoftKeyboard()
+        rule.waitForIdle()
+        capture("products-9-sheet-described")
     }
 
     /**

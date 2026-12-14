@@ -36,7 +36,12 @@ data class Product(
     val name: String = "",
     val price: Double = 0.0,
     val unit: String = "",
-    val money: Money = Money.USD
+    val money: Money = Money.USD,
+    /**
+     * What the line under the name says when the product is picked into an invoice. Free text, and
+     * empty is normal: a product does not have to describe itself.
+     */
+    val desc: String = ""
 )
 
 data class Invoice(
