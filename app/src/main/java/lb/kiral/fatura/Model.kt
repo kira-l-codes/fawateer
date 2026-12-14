@@ -46,6 +46,18 @@ data class Invoice(
 fun formatDate(epochMillis: Long): String =
     SimpleDateFormat("dd/MM/yyyy", Locale.US).format(Date(epochMillis))
 
+/**
+ * The calendar hands back midnight UTC of the day that was tapped. The invoice wants that same day
+ * in the phone's own time zone, otherwise a date picked late in the evening lands a day early.
+ */
+fun localDayStart(utcMillis: Long): Long =
+    java.time.Instant.ofEpochMilli(utcMillis)
+        .atZone(java.time.ZoneOffset.UTC)
+        .toLocalDate()
+        .atStartOfDay(java.time.ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
+
 /** Keeps a Latin amount or number reading left to right inside the Arabic layout. */
 fun ltr(value: String): String = "\u2066" + value + "\u2069"
 
