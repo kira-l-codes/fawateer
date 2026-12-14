@@ -588,7 +588,7 @@ object Sample {
     /** Five invoices with their own numbers, customers and prices, the way a shop's list looks. */
     fun invoices(customers: List<Customer>): List<Invoice> = listOf(
         Invoice(
-            type = DocType.INVOICE, number = 38, money = Money.USD, customer = customers[3],
+            type = DocType.INVOICE, number = 38, money = Money.USD, customer = customers[3 % customers.size],
             items = listOf(
                 LineItem("زيت زيتون بكر 1 لتر", 4, 15.0),
                 LineItem("أرز بسمتي 5 كغ", 6, 12.5)
@@ -596,7 +596,7 @@ object Sample {
             discount = 0.0, note = ""
         ),
         Invoice(
-            type = DocType.INVOICE, number = 39, money = Money.LBP, customer = customers[4],
+            type = DocType.INVOICE, number = 39, money = Money.LBP, customer = customers[4 % customers.size],
             items = listOf(
                 LineItem("سكر ناعم 1 كغ", 12, 42000.0),
                 LineItem("شاي سيلاني 400 غ", 6, 185000.0)
@@ -604,7 +604,7 @@ object Sample {
             discount = 20000.0, note = ""
         ),
         Invoice(
-            type = DocType.INVOICE, number = 40, money = Money.USD, customer = customers[2],
+            type = DocType.INVOICE, number = 40, money = Money.USD, customer = customers[2 % customers.size],
             items = listOf(
                 LineItem("مياه معدنية 1.5 لتر", 24, 0.65),
                 LineItem("عصير برتقال 1 لتر", 12, 1.35)
@@ -612,7 +612,7 @@ object Sample {
             discount = 0.0, note = "التسليم صباحاً"
         ),
         Invoice(
-            type = DocType.INVOICE, number = 41, money = Money.USD, customer = customers[1],
+            type = DocType.INVOICE, number = 41, money = Money.USD, customer = customers[1 % customers.size],
             items = listOf(
                 LineItem("زيت زيتون بكر 1 لتر", 12, 15.0),
                 LineItem("أرز بسمتي 5 كغ", 8, 12.5),
