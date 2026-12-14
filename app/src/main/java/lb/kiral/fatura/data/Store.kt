@@ -5,6 +5,7 @@ import lb.kiral.fatura.DocType
 import lb.kiral.fatura.Invoice
 import lb.kiral.fatura.LineItem
 import lb.kiral.fatura.Money
+import lb.kiral.fatura.Product
 import lb.kiral.fatura.PaperSize
 import lb.kiral.fatura.DEFAULT_TERMS
 import lb.kiral.fatura.SheetStyle
@@ -23,6 +24,7 @@ class Store(private val dir: File) {
     private val invoicesFile = File(dir, "invoices.json")
     private val customersFile = File(dir, "customers.json")
     private val notesFile = File(dir, "notes.json")
+    private val productsFile = File(dir, "products.json")
     private val settingsFile = File(dir, "settings.json")
 
     init {
@@ -135,6 +137,53 @@ class Store(private val dir: File) {
         val array = JSONArray()
         all.forEach { array.put(JSONObject().put("name", it.name).put("phone", it.phone)) }
         writeText(customersFile, array.toString())
+    }
+
+    // ---------------------------------------------------------------- products
+
+    fun loadProducts(): List<Product> {
+        val raw = readText(productsFile) ?: return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            (0 until array.length()).map { index ->
+                val json = array.getJSONObject(index)
+                Product(
+                    name = json.optString("name"),
+                    price = json.optDouble("price", 0.0),
+                    unit = json.optString("unit", ""),
+                    money = runCatching { Money.valueOf(json.optString("money")) }.getOrDefault(Money.USD)
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    /** Saves a product, replacing the one it came from when there is one. Returns the whole catalog. */
+    fun saveProduct(product: Product, replacing: Product? = null): List<Product> {
+        val all = loadProducts().toMutableList()
+        val index = if (replacing == null) -1 else all.indexOfFirst { it.name == replacing.name && it.unit == replacing.unit }
+        if (index >= 0) all[index] = product else all.add(0, product)
+        writeProducts(all)
+        return all
+    }
+
+    fun deleteProduct(product: Product): List<Product> {
+        val all = loadProducts().filterNot { it.name == product.name && it.unit == product.unit }
+        writeProducts(all)
+        return all
+    }
+
+    private fun writeProducts(products: List<Product>) {
+        val array = JSONArray()
+        products.forEach { product ->
+            array.put(
+                JSONObject()
+                    .put("name", product.name)
+                    .put("price", product.price)
+                    .put("unit", product.unit)
+                    .put("money", product.money.name)
+            )
+        }
+        writeText(productsFile, array.toString())
     }
 
     // ------------------------------------------------------------------- notes
