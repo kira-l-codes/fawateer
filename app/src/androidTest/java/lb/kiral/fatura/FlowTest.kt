@@ -38,10 +38,11 @@ class FlowTest {
         rule.onNodeWithText("معاينة عرض سعر").performClick()
         rule.onNodeWithText("مشاركة PDF").assertIsDisplayed()
         rule.onNodeWithText("طباعة").assertIsDisplayed()
-        rule.onAllNodesWithText("حفظ").onFirst().performClick()
+        rule.onAllNodesWithText("حفظ PDF").onFirst().performClick()
         // An empty document asks first, so confirm it.
         runCatching { rule.onAllNodesWithText("حفظ").onLast().performClick() }
-        rule.onAllNodesWithText("الفواتير").onFirst().assertIsDisplayed()
+        // Saving writes the file and keeps the record; the sheet stays open with its bar.
+        rule.onAllNodesWithText("تم حفظ الملف في التنزيلات").onFirst().assertIsDisplayed()
     }
 
     @Test
