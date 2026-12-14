@@ -457,11 +457,15 @@ class EvidenceTest {
         capture("products-2-picker")
         tap("دهان بلاستيك أبيض 20 لتر")
         assertTrue("back on the draft with the product as a line", onScreen("دهان بلاستيك أبيض 20 لتر"))
-        // The picture has to show the row itself, not only the total: scroll to the bottom of the
-        // draft so the filled line and the total are in the same frame.
-        runCatching { rule.onAllNodesWithText("الإجمالي").onFirst().performScrollTo() }
+        // The picture has to show the row itself: scroll to the line the product filled, not to the
+        // totals, which sit outside the form's own scroll and push the row out of frame.
+        runCatching { rule.onAllNodesWithText("دهان بلاستيك أبيض 20 لتر").onFirst().performScrollTo() }
         rule.waitForIdle()
         capture("products-3-picked")
+        // And a second frame one step lower, so the same row and the total are both in the picture.
+        runCatching { rule.onAllNodesWithText("الإجمالي").onFirst().performScrollTo() }
+        rule.waitForIdle()
+        capture("products-4-picked-with-total")
     }
 
     /**
