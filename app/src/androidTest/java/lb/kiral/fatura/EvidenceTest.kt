@@ -73,13 +73,12 @@ class EvidenceTest {
 
     /** Runs a shell command on the device and returns what it printed. */
     /**
-     * Runs a command on the device through a shell, with a hard timeout and both streams captured.
-     * A stuck installer dialog must fail the test rather than hang the whole job.
+     * Runs one plain command on the device with a hard timeout, and returns what it printed.
+     * The device helper splits on spaces and runs the command directly, so no shell syntax, pipes
+     * or quotes belong here: one command per call. A stuck installer must fail, not hang the job.
      */
     private fun readShell(ui: android.app.UiAutomation, command: String): String = runCatching {
-        val escaped = command.replace("'", "'\\''")
-        val wrapped = "timeout 90 sh -c '$escaped 2>&1'"
-        android.os.ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(wrapped))
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand("timeout 90 $command"))
             .use { it.readBytes().toString(Charsets.UTF_8) }
     }.getOrDefault("")
 
@@ -441,8 +440,10 @@ class EvidenceTest {
         // The package installer runs as its own user and cannot read our external files folder, so
         // the APK goes to a place the shell and the installer can both read.
         val staged = "/data/local/tmp/install-check.apk"
-        val copy = readShell(ui, "cp ${shared.absolutePath} $staged && chmod 644 $staged && ls -l $staged")
-        mark("staged=${copy.trim().replace("\n", " | ")}")
+        val copy = readShell(ui, "cp ${shared.absolutePath} $staged")
+        val chmod = readShell(ui, "chmod 644 $staged")
+        val listed = readShell(ui, "ls -l $staged")
+        mark("staged=${listed.trim().replace("\n", " | ")} copy=${copy.trim()} chmod=${chmod.trim()}")
 
         val started = readShell(
             ui,
