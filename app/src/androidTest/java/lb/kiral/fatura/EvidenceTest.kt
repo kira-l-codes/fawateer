@@ -448,6 +448,26 @@ class EvidenceTest {
             }
         }
 
+        // 0. A file that is not an APK at all. If the phone's installer still opens for it, the
+        // hand-off works and whatever kills the process later is about installing this package.
+        val notAnApk = File(cacheDir, "not-an-apk.bin").apply {
+            FileOutputStream(this).use { out -> out.write(ByteArray(300 * 1024) { 7 }) }
+        }
+        mark("before-install-not-an-apk")
+        runCatching { lb.kiral.fatura.update.Updater.install(context, notAnApk) }
+        mark("install-not-an-apk-returned")
+        frames("installer-not-an-apk", 5)
+        runCatching {
+            FileOutputStream(File(evidenceDir(), "installer-focus-not-an-apk.txt")).use {
+                it.write(readShell(ui, "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").toByteArray())
+            }
+            FileOutputStream(File(evidenceDir(), "installer-logcat-not-an-apk.txt")).use {
+                it.write(readShell(ui, "logcat -d -t 200").toByteArray())
+            }
+        }
+        globalBack()
+        Thread.sleep(1500)
+
         // 1. The hand-off with no permission granted at all: an app that adb installed may not need
         // the switch, and if the grant is what kills us this path must still be tried on its own.
         mark("before-install-no-grant")
