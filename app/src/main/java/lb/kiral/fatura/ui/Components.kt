@@ -353,13 +353,16 @@ fun FaturaBottomBar(
 ) {
     Box(modifier = Modifier.fillMaxWidth().background(Surface)) {
         Hairline()
-        // The three destinations keep the four equal slots they had. The middle slot is left empty on
-        // purpose: it holds their positions steady while the action moves out of the row.
+        // Five equal slots at a 20% pitch: three destinations, the action's own empty slot in the
+        // middle, and one empty slot at the end. That puts زبائن and الإعدادات the same distance from
+        // the centred action, which four slots could not do: there one of them sat close to the
+        // button and the other across a hole where it used to be.
         Row(modifier = Modifier.fillMaxWidth().padding(top = 1.dp), verticalAlignment = Alignment.CenterVertically) {
             NavItem(Icons.Outlined.ReceiptLong, "الفواتير", invoicesSelected, onInvoices, Modifier.weight(1f))
             NavItem(Icons.Outlined.Group, "زبائن", customersSelected, onCustomers, Modifier.weight(1f))
             Spacer(Modifier.weight(1f))
             NavItem(Icons.Outlined.Settings, "الإعدادات", settingsSelected, onSettings, Modifier.weight(1f))
+            Spacer(Modifier.weight(1f))
         }
         // The action is centred on the bar itself, never on the row: its place comes from the bar's
         // own width, so it lands on the middle of the screen at every width and in either direction.
