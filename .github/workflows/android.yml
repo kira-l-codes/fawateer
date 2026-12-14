@@ -66,8 +66,6 @@ jobs:
   emulator:
     name: Emulator smoke test
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -110,7 +108,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: |
-            gradle :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --stacktrace
+            gradle :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --stacktrace 2>&1 | tee /tmp/build.log || { mkdir -p evidence; cp /tmp/build.log evidence/build.log; exit 1; }
             timeout 240 adb install -r app/build/outputs/apk/debug/app-debug.apk
             timeout 240 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             timeout 1800 adb shell am instrument -w -e class lb.kiral.fatura.FlowTest,lb.kiral.fatura.EvidenceTest lb.kiral.fatura.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee /tmp/instrument.log
@@ -146,19 +144,3 @@ jobs:
           name: evidence
           path: evidence
           if-no-files-found: warn
-
-      # Temporary: the captures on a branch of their own so they can be opened without a download.
-      # Removed again as soon as this round's evidence is read.
-      - name: Publish the evidence on the evidence branch
-        if: always()
-        run: |
-          set -euo pipefail
-          test -d evidence || exit 0
-          cd evidence
-          git init -q .
-          git checkout -q -b evidence
-          git add -A
-          git -c user.name=ci -c user.email=ci@localhost commit -q -m "Evidence for ${GITHUB_SHA}" || exit 0
-          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" evidence:evidence
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
