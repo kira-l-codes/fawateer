@@ -28,6 +28,17 @@ data class LineItem(
 
 data class Customer(val name: String = "", val phone: String = "")
 
+/**
+ * Something he sells often: a name, the price, and the unit it goes by. The price carries its own
+ * currency, because some of the shop is priced in dollars and some in pounds.
+ */
+data class Product(
+    val name: String = "",
+    val price: Double = 0.0,
+    val unit: String = "",
+    val money: Money = Money.USD
+)
+
 data class Invoice(
     val id: String = "",
     val type: DocType = DocType.INVOICE,
