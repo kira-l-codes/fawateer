@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The bill mark on the 108dp adaptive canvas, inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M37.2,31.92 L70.8,31.92 A2,2 0 0 1 72.8,33.92 L72.8,70.56 L68.1,76.08 L63.4,70.56 L58.7,76.08 L54,70.56 L49.3,76.08 L44.6,70.56 L39.9,76.08 L35.2,70.56 L35.2,33.92 A2,2 0 0 1 37.2,31.92 Z" />
+    <path android:fillColor="#12263A"
+        android:pathData="M42.06,38.82 L65.93,38.82 A1.27,1.27 0 0 1 67.2,40.09 L67.2,40.09 A1.27,1.27 0 0 1 65.93,41.35 L42.06,41.35 A1.27,1.27 0 0 1 40.8,40.09 L40.8,40.09 A1.27,1.27 0 0 1 42.06,38.82 Z" />
+    <path android:fillColor="#4D6076"
+        android:pathData="M42.06,45.26 L57.94,45.26 A1.27,1.27 0 0 1 59.2,46.52 L59.2,46.52 A1.27,1.27 0 0 1 57.94,47.79 L42.06,47.79 A1.27,1.27 0 0 1 40.8,46.52 L40.8,46.52 A1.27,1.27 0 0 1 42.06,45.26 Z" />
+    <path android:fillColor="#C05621"
+        android:pathData="M42.4,56.3 L65.6,56.3 A1.6,1.6 0 0 1 67.2,57.9 L67.2,60.22 A1.6,1.6 0 0 1 65.6,61.82 L42.4,61.82 A1.6,1.6 0 0 1 40.8,60.22 L40.8,57.9 A1.6,1.6 0 0 1 42.4,56.3 Z" />
+</vector>
