@@ -82,6 +82,12 @@ class EvidenceTest {
             .use { it.readBytes().toString(Charsets.UTF_8) }
     }.getOrDefault("")
 
+    /** No test may inherit the update-check override of the test before it. */
+    @org.junit.Before
+    fun resetUpdateOverride() {
+        lb.kiral.fatura.update.UpdateCheck.localVersionOverride = null
+    }
+
     private val problems = mutableListOf<String>()
 
     /**
@@ -157,6 +163,9 @@ class EvidenceTest {
             Thread.sleep(400)
             tap("معاينة الفاتورة")
             Thread.sleep(900)
+            // A capture must never inherit the paper choice of a step before it.
+            runCatching { tap("A4") }
+            Thread.sleep(600)
         }
 
         step("5-preview-80mm", "مشاركة PDF") {
@@ -403,6 +412,19 @@ class EvidenceTest {
     }
 
     @Test
+    fun sweepNoNagOnTheSameVersion() {
+        // The published release is this build's own version, so no card may appear. This is the case
+        // that matters the moment a release goes out: nobody is nagged to install what they have.
+        val store = Store(context.filesDir)
+        store.saveSettings(store.loadSettings().copy(skippedVersion = ""))
+        rule.activityRule.scenario.recreate()
+        Thread.sleep(4000)
+        rule.waitForIdle()
+        assertFalse("the app does not offer an update to its own version", onScreen("تحديث"))
+        capture("sweep-update-5-same-version-no-card")
+    }
+
+    @Test
     fun sweepInstallerOpens() {
         // What is true and checkable from inside the app: a real APK of a real package is on disk,
         // and the install intent our card builds lands on the phone's own installer activity.
@@ -536,6 +558,7 @@ class EvidenceTest {
                     businessName = "مؤسسة التوزيع السريع",
                     phone = "+961 71 234 567",
                     logoPath = logo.absolutePath,
+                    paper = PaperSize.A4,
                     nextNumbers = mapOf(DocType.INVOICE to 43, DocType.QUOTE to 7, DocType.RECEIPT to 4)
                 )
             )
