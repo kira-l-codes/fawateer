@@ -136,7 +136,11 @@ fun PreviewScreen(
                 val room = constraints.maxHeight.toFloat()
                 var sheet by remember { mutableStateOf(0f) }
                 val fit = if (sheet > 0 && sheet > room) room / sheet else 1f
-                Box(modifier = Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.TopCenter) {
+                // A plain column places its child at the top-left corner, so the sheet starts where
+                // the page starts. A Box centred the overflowing child and the header fell outside
+                // the clip. The scale is taken about that same top-left corner, so the top of the
+                // page never moves and only the height shrinks.
+                Column(modifier = Modifier.fillMaxSize().clipToBounds()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -148,7 +152,7 @@ fun PreviewScreen(
                             .graphicsLayer {
                                 scaleX = fit
                                 scaleY = fit
-                                transformOrigin = TransformOrigin(0.5f, 0f)
+                                transformOrigin = TransformOrigin(0f, 0f)
                             }
                     ) {
                         InvoicePage(invoice = invoice, settings = settings, paper = paper)

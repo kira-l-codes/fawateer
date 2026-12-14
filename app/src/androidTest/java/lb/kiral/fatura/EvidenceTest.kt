@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -168,6 +169,14 @@ class EvidenceTest {
             tap("اختيار زبون")
             Thread.sleep(600)
         }
+
+        // Deleting a customer is a long press with a question now, so the question is captured.
+        step("3c-delete-confirm", "حذف بقالة الزهراء؟") {
+            rule.onAllNodesWithText("بقالة الزهراء").onFirst().performTouchInput { longClick() }
+            Thread.sleep(800)
+        }
+        runCatching { tap("رجوع") }
+        Thread.sleep(600)
 
         step("3b-new-customer", "الاسم") {
             tap("زبون جديد")
