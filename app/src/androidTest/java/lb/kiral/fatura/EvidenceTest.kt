@@ -159,9 +159,15 @@ class EvidenceTest {
             tap("اختيار زبون")
             Thread.sleep(600)
         }
-        // Put a real customer on the invoice, so the preview shows a name and a phone.
-        runCatching { rule.onAllNodesWithText("بقالة الأمل").onFirst().performClick() }
-        Thread.sleep(700)
+        // Put a real customer on the invoice, so the preview shows a name and a phone. The clickable
+        // is the row, not the text inside it, so the row is found by what it contains.
+        runCatching {
+            rule.onAllNodes(
+                androidx.compose.ui.test.hasClickAction() and
+                    androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasText("بقالة الأمل"))
+            ).onFirst().performClick()
+        }
+        Thread.sleep(800)
         // Back to the builder through the screen's own back control, not the system back, which can
         // close the activity and leave every later step looking at nothing.
         runCatching { tapDesc("رجوع") }

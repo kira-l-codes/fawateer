@@ -129,7 +129,12 @@ fun BuilderScreen(
                         Spacer(Modifier.height(10.dp))
                         SecondaryButton(
                             text = "إضافة أول صنف",
-                            onClick = { onDraftChange(draft.copy(items = draft.items + LineItem())) },
+                            // Replaces the blank line the draft starts with, so an empty invoice does
+                            // not end up with a stray empty row under the first real one.
+                            onClick = {
+                                val kept = draft.items.filter { it.name.isNotBlank() || it.unitPrice > 0.0 }
+                                onDraftChange(draft.copy(items = kept + LineItem()))
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             icon = Icons.Outlined.Add
                         )
