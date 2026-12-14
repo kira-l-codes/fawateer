@@ -437,20 +437,14 @@ class EvidenceTest {
 
         mark("before=$before target=$target apk=${shared.length()} path=${shared.absolutePath}")
 
-        // The package installer runs as its own user and cannot read our external files folder, so
-        // the APK goes to a place the shell and the installer can both read.
-        val staged = "/data/local/tmp/install-check.apk"
-        val copy = readShell(ui, "cp ${shared.absolutePath} $staged")
-        val chmod = readShell(ui, "chmod 644 $staged")
-        val listed = readShell(ui, "ls -l $staged")
-        mark("staged=${listed.trim().replace("\n", " | ")} copy=${copy.trim()} chmod=${chmod.trim()}")
-
-        val started = readShell(
-            ui,
-            "am start -a android.intent.action.VIEW -d file://$staged " +
-                "-t application/vnd.android.package-archive"
-        )
-        mark("am-start=${started.trim().replace("\n", " | ")}")
+        // The production hand-off, with an APK that is not this app so the install does not replace
+        // the process running the test. If the process dies anyway, the run keeps the device logcat
+        // and the crash buffer, which is what names the cause.
+        val cacheApk = File(File(context.cacheDir, "updates").apply { mkdirs() }, "install-check.apk")
+        source.copyTo(cacheApk, overwrite = true)
+        mark("calling-install")
+        runCatching { lb.kiral.fatura.update.Updater.install(context, cacheApk) }
+        mark("install-returned")
 
         var clicked = false
         var sawConfirm = false
