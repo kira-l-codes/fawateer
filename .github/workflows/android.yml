@@ -132,7 +132,7 @@ jobs:
             # A run only passes when the instrumentation finished cleanly: failures, a crash, or a
             # run that never printed its OK line all go red. One line each: the runner executes this
             # script a line at a time, so a multi-line if/fi block is a syntax error.
-            grep -qE 'FAILURES!!!|Process crashed|INSTRUMENTATION_RESULT: shortMsg=|INSTRUMENTATION_FAILED' /tmp/instrument.log && { echo "::error::instrumentation did not finish cleanly"; exit 1; }
+            grep -qE 'FAILURES!!!|Process crashed|INSTRUMENTATION_RESULT: shortMsg=|INSTRUMENTATION_FAILED' /tmp/instrument.log && { echo "::error::instrumentation did not finish cleanly"; exit 1; } || true
             grep -q 'OK (' /tmp/instrument.log || { echo "::error::instrumentation never printed a clean OK line"; exit 1; }
       - name: Upload the screens and PDFs
         if: always()
