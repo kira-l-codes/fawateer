@@ -432,10 +432,16 @@ class EvidenceTest {
 
         mark("before=$before target=$target apk=${shared.length()} path=${shared.absolutePath}")
 
+        // The package installer runs as its own user and cannot read our external files folder, so
+        // the APK goes to a place the shell and the installer can both read.
+        val staged = "/data/local/tmp/install-check.apk"
+        val copy = readShell(ui, "cp ${shared.absolutePath} $staged && chmod 644 $staged && ls -l $staged 2>&1")
+        mark("staged=${copy.trim().replace("\n", " | ")}")
+
         val started = readShell(
             ui,
-            "am start -a android.intent.action.VIEW -d file://${shared.absolutePath} " +
-                "-t application/vnd.android.package-archive"
+            "am start -a android.intent.action.VIEW -d file://$staged " +
+                "-t application/vnd.android.package-archive 2>&1"
         )
         mark("am-start=${started.trim().replace("\n", " | ")}")
 
@@ -470,7 +476,7 @@ class EvidenceTest {
         // If the intent route did not finish the job, the plain package-manager route says whether
         // the APK installs at all on this emulator.
         if (after <= before) {
-            val pmInstall = readShell(ui, "pm install -r -t ${shared.absolutePath}")
+            val pmInstall = readShell(ui, "pm install -r -t $staged 2>&1")
             mark("pm-install=${pmInstall.trim().replace("\n", " | ")}")
             Thread.sleep(4000)
             runCatching { after = pm.getPackageInfo(target, 0).lastUpdateTime }
