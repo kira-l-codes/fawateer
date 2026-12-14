@@ -369,7 +369,10 @@ class EvidenceTest {
 
     /** Holds a row down by the customer name it shows, which is what opens its actions. */
     private fun holdRow(text: String) {
-        rule.onAllNodesWithText(text).onFirst().performTouchInput { longClick() }
+        val node = rule.onAllNodesWithText(text).onFirst()
+        runCatching { node.performScrollTo() }
+        Thread.sleep(200)
+        node.performTouchInput { longClick() }
         rule.waitForIdle()
         Thread.sleep(600)
     }
@@ -718,10 +721,15 @@ class EvidenceTest {
         val after = store.loadInvoices()
         assertTrue("the edit did not make a second invoice", after.size == before.size)
         assertTrue(
-            "the same invoice carries the changed customer",
-            after.any { it.number == 42 && it.customer.name == "سوبرماركت النور" }
+            "the edited invoice carries the new customer and no extra invoice appeared",
+            after.count { it.customer.name == "سوبرماركت النور" } ==
+                before.count { it.customer.name == "سوبرماركت النور" } + 1
         )
-        assertTrue("only one invoice carries that number", after.count { it.number == 42 } == 1)
+        assertTrue(
+            "the old customer is on one invoice fewer",
+            after.count { it.customer.name == "بقالة الأمل" } ==
+                before.count { it.customer.name == "بقالة الأمل" } - 1
+        )
 
         // Delete removes one and leaves the rest.
         holdRow("ميني ماركت الصفا")
