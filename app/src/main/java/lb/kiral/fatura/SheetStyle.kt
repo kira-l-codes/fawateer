@@ -56,4 +56,4 @@ data class SheetStyle(
 }
 
 /** The line the sheet ends with unless he edits it. */
-const val DEFAULT_TERMS = "البضاعة المباعة لا تُرد ولا تُستبدل بعد 3 أيام — الدفع نقداً عند الاستلام"
+const val DEFAULT_TERMS = "البضاعة المباعة لا تُرد ولا تُستبدل بعد 3 أيام، ويُرجى التحقق من الكميات عند الاستلام"
