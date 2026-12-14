@@ -19,6 +19,10 @@ import androidx.compose.ui.unit.dp
 import lb.kiral.fatura.Invoice
 import lb.kiral.fatura.PaperSize
 import lb.kiral.fatura.data.Settings
+import android.graphics.Typeface
+import androidx.core.content.res.ResourcesCompat
+import lb.kiral.fatura.R
+import lb.kiral.fatura.pdf.SheetOpsPainter
 import lb.kiral.fatura.pdf.SheetRenderer
 
 /**
@@ -32,15 +36,16 @@ fun SheetPreview(invoice: Invoice, settings: Settings, paper: PaperSize, modifie
     BoxWithConstraints(modifier = modifier) {
         val widthPx = with(density) { maxWidth.toPx() }.toInt().coerceIn(120, 2400)
         val bitmap = remember(invoice, settings, paper, widthPx) {
-            val widthMm = SheetRenderer.widthMm(paper)
-            val pxPerMm = widthPx / widthMm
-            val renderer = SheetRenderer(context, invoice, settings, paper)
-            val heightMm = renderer.render(null, pxPerMm)
-            val heightPx = (heightMm * pxPerMm).toInt().coerceAtLeast(1)
+            // The layout is the same list of operations the PDF prints; only the scale differs.
+            val sheet = SheetRenderer(context, invoice, settings, paper).layout()
+            val pxPerMm = widthPx / sheet.widthMm
+            val heightPx = (sheet.heightMm * pxPerMm).toInt().coerceAtLeast(1)
             val image = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(image)
             canvas.drawColor(Color.WHITE)
-            renderer.render(canvas, pxPerMm)
+            val cairo = ResourcesCompat.getFont(context, R.font.cairo) ?: Typeface.DEFAULT
+            val mono = ResourcesCompat.getFont(context, R.font.source_code_pro) ?: Typeface.MONOSPACE
+            SheetOpsPainter.paint(canvas, sheet, pxPerMm, cairo, mono)
             image
         }
         Image(
