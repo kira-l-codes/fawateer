@@ -1,0 +1,59 @@
+package lb.kiral.fatura
+
+/**
+ * The printed sheet is a template the salesman chooses, not one fixed drawing.
+ *
+ * A template only sets the starting position of the switches below it: every switch can then be
+ * turned on or off on its own, and the choice is saved. The preview on the phone and the printed
+ * PDF are drawn by the same renderer from this one object, so they cannot drift apart.
+ */
+enum class SheetTemplate(val title: String, val hint: String) {
+    CLASSIC("كلاسيكي", "شريط ملوّن، جدول مسطّر، صندوق المبلغ والتوقيع"),
+    MODERN("عصري", "شريط ملوّن وخطوط رقيقة، بلا صناديق"),
+    PLAIN("مختصر", "اسم النشاط وسطر واحد لكل صنف، أقل حبر")
+}
+
+data class BandColor(val title: String, val argb: Long)
+
+data class SheetStyle(
+    val template: SheetTemplate = SheetTemplate.CLASSIC,
+    val band: Boolean = true,
+    val bandColor: Long = 0xFF12263A,
+    /** The shop mark: the logo when he set one, a dashed placeholder when he did not. */
+    val logo: Boolean = true,
+    /** The address lines and the shop phone under the shop name. */
+    val address: Boolean = true,
+    /** The bordered box holding the number, the date and the amount due. */
+    val amountBox: Boolean = true,
+    /** A ruled table with a tinted header, or hairlines only. */
+    val ruled: Boolean = true,
+    /** المبلغ المدفوع and الرصيد المستحق. Off unless he records a payment on the invoice. */
+    val paidRows: Boolean = false,
+    val signature: Boolean = true,
+    val terms: Boolean = true
+) {
+    companion object {
+        val BAND_COLORS = listOf(
+            BandColor("كحلي", 0xFF12263A),
+            BandColor("حبري", 0xFF1F2A37),
+            BandColor("أخضر", 0xFF2F6F4E),
+            BandColor("عنابي", 0xFF7A2E2E),
+            BandColor("برتقالي", 0xFFC05621),
+            BandColor("رمادي", 0xFF4D6076)
+        )
+
+        /** What each template starts from; he can then change any switch. */
+        fun of(template: SheetTemplate): SheetStyle = when (template) {
+            SheetTemplate.CLASSIC -> SheetStyle(template = template)
+            SheetTemplate.MODERN -> SheetStyle(template = template, amountBox = false, ruled = false)
+            SheetTemplate.PLAIN -> SheetStyle(
+                template = template,
+                band = false, logo = false, address = false,
+                amountBox = false, ruled = false, signature = false, terms = false
+            )
+        }
+    }
+}
+
+/** The line the sheet ends with unless he edits it. */
+const val DEFAULT_TERMS = "البضاعة المباعة لا تُرد ولا تُستبدل بعد 3 أيام — الدفع نقداً عند الاستلام"

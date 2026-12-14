@@ -19,7 +19,9 @@ enum class Money(val code: String, val label: String) {
 data class LineItem(
     val name: String = "",
     val qty: Int = 1,
-    val unitPrice: Double = 0.0
+    val unitPrice: Double = 0.0,
+    /** The الوصف column on the printed sheet; free text, and empty is fine. */
+    val desc: String = ""
 ) {
     val total: Double get() = qty * unitPrice
 }
@@ -35,10 +37,17 @@ data class Invoice(
     val items: List<LineItem> = emptyList(),
     val discount: Double = 0.0,
     val note: String = "",
-    val date: Long = System.currentTimeMillis()
+    val date: Long = System.currentTimeMillis(),
+    /**
+     * What the customer has paid so far, typed on the invoice itself. Zero unless he says
+     * otherwise, so a sheet never claims a payment that was not recorded.
+     */
+    val paid: Double = 0.0
 ) {
     val subtotal: Double get() = items.sumOf { it.total }
     val total: Double get() = (subtotal - discount).coerceAtLeast(0.0)
+    /** المجموع minus what was paid; never below zero. */
+    val balance: Double get() = (total - paid).coerceAtLeast(0.0)
     val label: String get() = "${type.title} رقم ${number.toString().padStart(4, '0')}"
 }
 
