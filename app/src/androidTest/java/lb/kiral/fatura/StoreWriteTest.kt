@@ -98,7 +98,8 @@ class StoreWriteTest {
 
         val backup = File(dir, "invoices.json.bak")
         assertTrue(backup.exists())
-        val inBackup = JSONArray(backup.readText())
+        // The copy is a whole data file, so it carries the format wrapper too.
+        val inBackup = JSONObject(backup.readText()).getJSONArray("items")
         assertEquals("the backup holds the one-invoice file from before the second save", 1, inBackup.length())
     }
 
@@ -107,7 +108,7 @@ class StoreWriteTest {
         val store = Store(dir)
         store.saveInvoice(Invoice(number = 1, customer = Customer("زبون")))
         store.saveInvoice(Invoice(number = 2))
-        assertEquals(1, JSONArray(File(dir, "invoices.json.bak").readText()).length())
+        assertEquals(1, JSONObject(File(dir, "invoices.json.bak").readText()).getJSONArray("items").length())
         File(dir, "invoices.json").writeText("{ this is not json")
 
         val reopened = Store(dir)
