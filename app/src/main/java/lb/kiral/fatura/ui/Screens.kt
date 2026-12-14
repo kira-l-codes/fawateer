@@ -335,7 +335,8 @@ private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize) 
             Spacer(Modifier.width(10.dp))
             Column(
                 modifier = Modifier
-                    .width(if (compact) 118.dp else 146.dp)
+                    // Wide enough for «المبلغ المستحق» in full: a label cut in half reads as a bug.
+                    .width(if (compact) 132.dp else 172.dp)
                     .border(1.dp, Line, RoundedCornerShape(Dimens.chipRadius))
             ) {
                 SheetDetailRow(invoice.type.numberLabel, ltr(invoice.number.toString().padStart(4, '0')), compact)
