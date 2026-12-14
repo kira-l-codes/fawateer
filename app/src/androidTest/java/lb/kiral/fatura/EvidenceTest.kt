@@ -406,6 +406,10 @@ class EvidenceTest {
         assertTrue("the install intent lands on the system installer",
             resolver?.activityInfo?.packageName?.contains("packageinstaller") == true)
 
+        // The card must not be left on screen: it survives the next test's activity recreation, so
+        // every capture after this one would carry it.
+        runCatching { tap("تخطي هذه النسخة") }
+        Thread.sleep(600)
         // The hand-off itself is proved separately in sweepInstallerOpens: doing it here kills the
         // process on the emulator and takes the rest of the run with it.
         lb.kiral.fatura.update.UpdateCheck.localVersionOverride = null

@@ -42,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -111,11 +112,13 @@ fun PreviewScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Paper)) {
+        val previewScroll = rememberScrollState()
+        LaunchedEffect(paper) { previewScroll.scrollTo(0) }
         Column(modifier = Modifier.fillMaxSize()) {
             FaturaTopBar(title = previewTitle(invoice.type), onBack = onBack)
 
             Column(
-                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Dimens.gutter)
+                modifier = Modifier.weight(1f).verticalScroll(previewScroll).padding(horizontal = Dimens.gutter)
             ) {
                 Spacer(Modifier.height(16.dp))
                 InvoicePage(invoice = invoice, settings = settings, paper = paper)
@@ -398,7 +401,12 @@ fun CustomersScreen(
                         Spacer(Modifier.height(10.dp))
                         FaturaField(value = name, onValueChange = { name = it }, placeholder = "الاسم")
                         Spacer(Modifier.height(8.dp))
-                        FaturaField(value = phone, onValueChange = { phone = it }, placeholder = "رقم الهاتف", style = FaturaType.monoMd)
+                        FaturaField(
+                            value = phone,
+                            onValueChange = { phone = it },
+                            placeholder = "رقم الهاتف",
+                            style = FaturaType.monoMd.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr)
+                        )
                         Spacer(Modifier.height(12.dp))
                         PrimaryButton(
                             text = "حفظ الزبون",
@@ -516,7 +524,8 @@ private fun InvoiceRow(invoice: Invoice, onClick: () -> Unit) {
         // One line, like the design: amount then the PDF mark. The mark keeps its icon only when the
         // row is too narrow for its label.
         BoxWithConstraints {
-            val roomy = maxWidth >= 340.dp
+            val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+            val roomy = screenWidth >= 360
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(formatMoneyUi(invoice.total, invoice.money), style = FaturaType.titleLg, maxLines = 1)
                 Spacer(Modifier.width(8.dp))
@@ -589,7 +598,7 @@ fun SettingsScreen(
                         onValueChange = { onSettings(settings.copy(phone = it)) },
                         placeholder = "+961 …",
                         modifier = Modifier.fillMaxWidth(),
-                        style = FaturaType.monoMd
+                        style = FaturaType.monoMd.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr)
                     )
                 }
                 Spacer(Modifier.height(Dimens.cardGap))

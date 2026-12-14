@@ -165,6 +165,28 @@ fun BuilderScreen(
                 }
                 Spacer(Modifier.height(16.dp))
 
+                if (draft.items.isEmpty()) {
+                    // An empty invoice must show, on screen and without scrolling, how to put a line
+                    // into it. This is the one control the app cannot hide.
+                    FaturaCard {
+                        Text("البنود", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "ما في ولا صنف بعد.",
+                            style = FaturaType.bodyMd,
+                            color = Muted,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Right
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        SecondaryButton(
+                            text = "إضافة أول صنف",
+                            onClick = { onDraftChange(draft.copy(items = draft.items + LineItem())) },
+                            modifier = Modifier.fillMaxWidth(),
+                            icon = Icons.Outlined.Add
+                        )
+                    }
+                } else {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text("الأصناف", style = FaturaType.titleMd, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
                     Text("${draft.items.size} أصناف", style = FaturaType.bodyMd, color = Muted)
@@ -204,6 +226,7 @@ fun BuilderScreen(
                     modifier = Modifier.fillMaxWidth(),
                     icon = Icons.Outlined.Add
                 )
+                }
                 Spacer(Modifier.height(24.dp))
             }
 
