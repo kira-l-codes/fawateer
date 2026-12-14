@@ -240,13 +240,17 @@ object InvoicePdf {
                 y += 11f
             }
         }
-        // One line, wrapped to the roll: drawn unwrapped it ran off both edges of a 227pt page.
-        y += 10f
-        val footerPaint = paint(8f, MUTED)
-        wrap(FOOTER, footerPaint, usable).forEach { line ->
-            text(canvas, line, left + usable / 2f, y, footerPaint, true)
-            y += 11f
+        // One centred line, shrunk until it fits the roll: right-aligning it at the middle of the
+        // page pushed the words off the left edge, and wrapping left a second copy behind.
+        y += 12f
+        var footerSize = 8f
+        val footerPaint = paint(footerSize, MUTED)
+        while (footerPaint.measureText(FOOTER) > usable && footerSize > 5f) {
+            footerSize -= 0.25f
+            footerPaint.textSize = footerSize
         }
+        footerPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText(FOOTER, left + usable / 2f, y, footerPaint)
 
         document.finishPage(page)
     }
