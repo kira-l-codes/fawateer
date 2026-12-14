@@ -422,6 +422,45 @@ class EvidenceTest {
     }
 
     /**
+     * The catalog as he will see it: a realistic list in Arabic, and the same catalog picking a
+     * product into a draft so a line fills itself instead of being typed twice.
+     */
+    @Test
+    fun sweepProducts() {
+        val store = Store(context.filesDir)
+        listOf(
+            Product("دهان بلاستيك أبيض 20 لتر", 35.0, "علبة", Money.USD),
+            Product("دهان بلاستيك كريمي 20 لتر", 38.0, "علبة", Money.USD),
+            Product("سيلر مائي 18 لتر", 22.0, "علبة", Money.USD),
+            Product("تنر 4 لتر", 9.0, "علبة", Money.USD),
+            Product("معجون جاهز", 3.0, "كغ", Money.USD),
+            Product("رول دهان 25 سم", 4.0, "قطعة", Money.USD),
+            Product("فرشاة 4 إنش", 2.5, "قطعة", Money.USD),
+            Product("سكين معجون 6 إنش", 5.5, "قطعة", Money.USD),
+            Product("شريط لاصق ورقي", 1.5, "قطعة", Money.USD),
+            Product("صنفرة 120", 0.75, "متر", Money.USD),
+            Product("بويا زيتية بيضاء", 12.0, "لتر", Money.USD),
+            Product("زيت تين", 8.0, "لتر", Money.USD)
+        ).forEach { store.saveProduct(it) }
+
+        relaunch()
+        toList()
+        tapDesc("المنتجات")
+        assertTrue("the catalog opened from the bar", onScreen("مرتّبة أبجدياً"))
+        capture("products-1-list")
+
+        // The same catalog as a picker, reached from a draft: the pick becomes a line.
+        tapDesc("فاتورة جديدة")
+        assertTrue("the builder opened", onScreen("رقم الفاتورة"))
+        tap("من المنتجات")
+        assertTrue("the picker opened", onScreen("اختيار منتج"))
+        capture("products-2-picker")
+        tap("دهان بلاستيك أبيض 20 لتر")
+        assertTrue("back on the draft with the product as a line", onScreen("دهان بلاستيك أبيض 20 لتر"))
+        capture("products-3-picked")
+    }
+
+    /**
      * The bottom bar at three widths, with the list behind it. The centre action is judged against
      * the screen edge here, not against the items beside it, and the widths cover a small phone, an
      * ordinary one and the widest the app is likely to meet. The display is put back afterwards.
