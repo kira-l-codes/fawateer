@@ -765,6 +765,8 @@ fun SettingsScreen(
                     )
                     Hairline()
                     SheetSwitch("أصوات اللمس", settings.soundOn) { onSettings(settings.copy(soundOn = it)) }
+                    Hairline()
+                    SoundTestRow()
                 }
                 Spacer(Modifier.height(Dimens.cardGap))
 
@@ -960,6 +962,40 @@ private fun FieldLabel(text: String) {
         modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
         textAlign = TextAlign.Right
     )
+}
+
+/**
+ * Plays the clip on the spot, so he can answer "does it make a sound" in one tap instead of waiting
+ * for a save. It saves nothing and changes no setting. When something is in the way, it says what.
+ */
+@Composable
+private fun SoundTestRow() {
+    var note by remember { mutableStateOf<String?>(null) }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        PreferenceRow(label = "جرّب الصوت") {
+            TextButton(onClick = {
+                val why = Sounds.whySilentNow()
+                if (why == null) {
+                    Sounds.done()
+                    val volume = Sounds.streamVolume()
+                    note = "انطلق · صوت النظام ${volume.first}/${volume.second}"
+                } else {
+                    note = why
+                }
+            }) {
+                Text("تشغيل", style = FaturaType.labelLg, color = Orange)
+            }
+        }
+        note?.let {
+            Text(
+                it,
+                style = FaturaType.small,
+                color = Muted,
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                textAlign = TextAlign.Right
+            )
+        }
+    }
 }
 
 @Composable
