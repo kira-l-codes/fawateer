@@ -336,7 +336,7 @@ private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize) 
             Column(
                 modifier = Modifier
                     // Wide enough for «المبلغ المستحق» in full: a label cut in half reads as a bug.
-                    .width(if (compact) 132.dp else 172.dp)
+                    .width(if (compact) 154.dp else 184.dp)
                     .border(1.dp, Line, RoundedCornerShape(Dimens.chipRadius))
             ) {
                 SheetDetailRow(invoice.type.numberLabel, ltr(invoice.number.toString().padStart(4, '0')), compact)
@@ -454,7 +454,7 @@ private fun SheetDetailRow(label: String, value: String, compact: Boolean) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, style = FaturaType.small, color = Muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Right, maxLines = 1)
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(2.dp))
         Text(value, style = FaturaType.monoSm, color = Navy, maxLines = 1)
     }
 }
