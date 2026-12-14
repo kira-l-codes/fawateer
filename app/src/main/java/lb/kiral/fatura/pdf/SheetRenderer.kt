@@ -121,6 +121,19 @@ class SheetRenderer(
     }
 
     /** One line, trimmed with an ellipsis rather than spilling into the next column. */
+    /**
+     * The words of a cell, wrapped to the width it has, and capped: the last line it keeps is cut
+     * with an ellipsis rather than running into the next column. A blank value gives no lines at
+     * all, so an empty description draws nothing.
+     */
+    private fun fitLines(value: String, p: Paint, maxMm: Float, maxLines: Int): List<String> {
+        val lines = wrap(value, p, maxMm)
+        if (lines.size <= maxLines) return lines
+        val kept = lines.take(maxLines - 1).toMutableList()
+        kept.add(fit(lines.drop(maxLines - 1).joinToString(" "), p, maxMm))
+        return kept
+    }
+
     private fun fit(value: String, p: Paint, maxMm: Float): String {
         if (p.measureText(value) <= px(maxMm)) return value
         var cut = value
@@ -243,7 +256,9 @@ class SheetRenderer(
         y = maxOf(boxTop + if (style.amountBox) boxH else 0f, billBottom) + 8f
 
         // Items.
-        val cols = floatArrayOf(36f, 68f, 28f, 16f, 42f)
+        // الصنف gets the width its words need, and الوصف gives it up: a printed invoice that cuts an
+        // item's name hands the customer a document that names the wrong thing.
+        val cols = floatArrayOf(46f, 58f, 28f, 16f, 42f)
         val headerH = 7.5f
         val rowH = 8.5f
         if (style.ruled) {
@@ -270,17 +285,28 @@ class SheetRenderer(
         val itemPaint = paint(3.4f, NAVY)
         val descPaint = paint(3f, MUTED)
         val numPaint = paint(3.3f, NAVY, false, true)
+        // One line of text in a cell, and the room a row needs when it holds two of them. A row of
+        // single lines is exactly the height it always was.
+        val cellLineH = 4.4f
         invoice.items.forEach { item ->
-            text(fit(item.name, itemPaint, cols[0] - 4f), colX[0] - 2f, y + 5.5f, itemPaint, Align.RIGHT)
-            text(fit(item.desc, descPaint, cols[1] - 4f), colX[1] - 2f, y + 5.5f, descPaint, Align.RIGHT)
+            val nameLines = fitLines(item.name, itemPaint, cols[0] - 4f, 2)
+            val descLines = fitLines(item.desc, descPaint, cols[1] - 4f, 2)
+            val lines = maxOf(nameLines.size, descLines.size, 1)
+            val height = maxOf(rowH, 5.5f + (lines - 1) * cellLineH + 3f)
+            nameLines.forEachIndexed { index, line ->
+                text(line, colX[0] - 2f, y + 5.5f + index * cellLineH, itemPaint, Align.RIGHT)
+            }
+            descLines.forEachIndexed { index, line ->
+                text(line, colX[1] - 2f, y + 5.5f + index * cellLineH, descPaint, Align.RIGHT)
+            }
             text(ltr(formatMoney(item.unitPrice, invoice.money)), colX[2] - cols[2] / 2f, y + 5.5f, numPaint, Align.CENTER)
             text(item.qty.toString(), colX[3] - cols[3] / 2f, y + 5.5f, numPaint, Align.CENTER)
             text(ltr(formatMoney(item.total, invoice.money)), colX[4] - cols[4] / 2f, y + 5.5f, numPaint, Align.CENTER)
-            if (style.ruled) stroke(left, y, contentW, rowH, LINE) else line(left, y + rowH, right, y + rowH, LINE)
+            if (style.ruled) stroke(left, y, contentW, height, LINE) else line(left, y + height, right, y + height, LINE)
             if (style.ruled) {
-                for (i in 1 until cols.size) line(colX[i], y, colX[i], y + rowH, LINE)
+                for (i in 1 until cols.size) line(colX[i], y, colX[i], y + height, LINE)
             }
-            y += rowH
+            y += height
         }
 
         // Totals.
