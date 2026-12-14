@@ -131,7 +131,7 @@ fun PreviewScreen(
                     .padding(horizontal = Dimens.gutter, vertical = 12.dp)
             ) {
                 val room = constraints.maxHeight.toFloat()
-                var sheet by remember { mutableStateOf(0) }
+                var sheet by remember { mutableStateOf(0f) }
                 val fit = if (sheet > 0 && sheet > room) room / sheet else 1f
                 Box(modifier = Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.TopCenter) {
                     Column(
