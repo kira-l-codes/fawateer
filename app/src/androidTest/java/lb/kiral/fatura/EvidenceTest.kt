@@ -304,6 +304,40 @@ class EvidenceTest {
             Thread.sleep(1000)
         }
 
+        // An invoice started and left unsaved: it has to come back on its own, without a save.
+        step("8-builder-draft", "رقم الفاتورة") {
+            tapDesc("فاتورة جديدة")
+            Thread.sleep(900)
+            if (onScreen("إضافة أول صنف")) tap("إضافة أول صنف") else tap("إضافة صنف")
+            rule.onAllNodesWithText("اسم الصنف").onFirst().performTextInput("سكر ناعم 1 كغ")
+            rule.waitForIdle()
+            val fields = rule.onAllNodes(hasSetTextAction())
+            fields[1].performTextInput("9")
+            rule.waitForIdle()
+            Espresso.closeSoftKeyboard()
+            Thread.sleep(300)
+            // The draft is written two seconds after the last letter: the wait is the feature.
+            Thread.sleep(4000)
+            runCatching { rule.onAllNodesWithText("رقم الفاتورة").onFirst().performScrollTo() }
+            Thread.sleep(400)
+        }
+
+        step("8b-invoices-with-draft", "مسودة") {
+            tapDesc("رجوع")
+            Thread.sleep(1400)
+        }
+
+        // Tapping the draft reopens it where he left it, line and price still there.
+        step("8c-builder-reopened-draft", "سكر ناعم 1 كغ") {
+            rule.onAllNodesWithText("بلا زبون").onFirst().performTouchInput { click() }
+            Thread.sleep(1400)
+            runCatching { rule.onAllNodesWithText("سكر ناعم 1 كغ").onFirst().performScrollTo() }
+            Thread.sleep(500)
+        }
+        // Back to the list, so the settings captures that follow start where they always did.
+        runCatching { tapDesc("رجوع") }
+        Thread.sleep(1000)
+
         step("7-settings", "حول التطبيق") {
             tapDesc("الإعدادات")
             Thread.sleep(900)

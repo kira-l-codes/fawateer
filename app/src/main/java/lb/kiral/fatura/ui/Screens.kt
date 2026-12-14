@@ -492,9 +492,12 @@ fun CustomersScreen(
 @Composable
 fun InvoicesScreen(
     invoices: List<Invoice>,
+    drafts: List<Invoice> = emptyList(),
     onOpen: (Invoice) -> Unit,
     onEdit: (Invoice) -> Unit,
     onDelete: (Invoice) -> Unit,
+    onOpenDraft: (Invoice) -> Unit = {},
+    onDeleteDraft: (Invoice) -> Unit = {},
     onNew: () -> Unit,
     onBack: () -> Unit,
     onSettings: () -> Unit = {}
@@ -503,6 +506,12 @@ fun InvoicesScreen(
     // The row whose actions are showing, by id, so it stays put while the list is redrawn.
     var actionsFor by remember { mutableStateOf("") }
     var deleteTarget by remember { mutableStateOf<Invoice?>(null) }
+    var draftToDelete by remember { mutableStateOf<Invoice?>(null) }
+    // The invoices in progress sit above the real ones and answer to the same search box.
+    val shownDrafts = drafts.filter {
+        it.customer.name.contains(query, true) ||
+            it.items.any { item -> item.name.contains(query, true) }
+    }
     val grouped = invoices
         .filter {
             it.customer.name.contains(query, true) ||
@@ -561,6 +570,56 @@ fun InvoicesScreen(
         )
     }
 
+    draftToDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { draftToDelete = null },
+            containerColor = Surface,
+            shape = RoundedCornerShape(Dimens.cardRadius),
+            title = {
+                Text(
+                    "حذف المسودة؟",
+                    style = FaturaType.headlineMd,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Right
+                )
+            },
+            text = {
+                Text(
+                    "المسودة مش فاتورة، وما انحفظت. إذا حذفتها بيروح يلي كتبته فيها.",
+                    style = FaturaType.bodyMd,
+                    color = Muted,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Right
+                )
+            },
+            confirmButton = {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(Dimens.chipRadius))
+                        .background(Orange)
+                        .clickable {
+                            onDeleteDraft(target)
+                            draftToDelete = null
+                        }
+                        .padding(horizontal = 22.dp, vertical = 10.dp)
+                ) {
+                    Text("حذف", style = FaturaType.labelLg, color = Surface)
+                }
+            },
+            dismissButton = {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(Dimens.chipRadius))
+                        .border(1.dp, Line, RoundedCornerShape(Dimens.chipRadius))
+                        .clickable { draftToDelete = null }
+                        .padding(horizontal = 22.dp, vertical = 10.dp)
+                ) {
+                    Text("إلغاء", style = FaturaType.labelLg, color = Navy)
+                }
+            }
+        )
+    }
+
     Box(modifier = Modifier.fillMaxSize().background(Paper)) {
         Column(modifier = Modifier.fillMaxSize()) {
             FaturaTopBar(title = "الفواتير")
@@ -569,7 +628,7 @@ fun InvoicesScreen(
                 SearchField(value = query, onValueChange = { query = it }, placeholder = "ابحث برقم الفاتورة أو اسم الزبون")
                 Spacer(Modifier.height(12.dp))
 
-                if (invoices.isEmpty()) {
+                if (invoices.isEmpty() && drafts.isEmpty()) {
                     Text(
                         "ما في فواتير بعد",
                         style = FaturaType.bodyMd,
@@ -577,6 +636,30 @@ fun InvoicesScreen(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                         textAlign = TextAlign.Center
                     )
+                }
+
+                if (shownDrafts.isNotEmpty()) {
+                    Text(
+                        "مسودات",
+                        style = FaturaType.labelLg,
+                        color = Muted,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        textAlign = TextAlign.Right
+                    )
+                    shownDrafts.forEach { draft ->
+                        DraftRow(
+                            draft = draft,
+                            expanded = actionsFor == draft.id,
+                            onClick = { onOpenDraft(draft) },
+                            onLongPress = { actionsFor = if (actionsFor == draft.id) "" else draft.id },
+                            onDelete = {
+                                actionsFor = ""
+                                draftToDelete = draft
+                            }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    Spacer(Modifier.height(8.dp))
                 }
 
                 grouped.forEach { (month, monthInvoices) ->
@@ -673,6 +756,75 @@ private fun InvoiceRow(
                 RowAction(text = "تعديل", icon = Icons.Outlined.Edit, danger = false, onClick = onEdit)
                 Hairline()
                 RowAction(text = "حذف", icon = Icons.Outlined.DeleteOutline, danger = true, onClick = onDelete)
+            }
+        }
+    }
+}
+
+/**
+ * A row for an invoice in progress. It carries «مسودة» instead of a number, in the app's own
+ * warning colour, so it can never be read as a document that was handed to a customer.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DraftRow(
+    draft: Invoice,
+    expanded: Boolean,
+    onClick: () -> Unit,
+    onLongPress: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(if (expanded) Subtle else Surface, RoundedCornerShape(Dimens.cardRadius))
+                .border(1.dp, if (expanded) Navy else Orange.copy(alpha = 0.45f), RoundedCornerShape(Dimens.cardRadius))
+                // A tap reopens it in the editor where he left it; a hold offers to throw it away.
+                .combinedClickable(onClick = onClick, onLongClick = onLongPress)
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        draft.customer.name.ifBlank { "بلا زبون" },
+                        style = FaturaType.titleMd,
+                        modifier = Modifier.weight(1f, fill = false),
+                        textAlign = TextAlign.Right,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .background(Orange.copy(alpha = 0.12f), RoundedCornerShape(Dimens.chipRadius))
+                            .border(1.dp, Orange.copy(alpha = 0.45f), RoundedCornerShape(Dimens.chipRadius))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text("مسودة", style = FaturaType.small, color = Orange, maxLines = 1)
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TypeChip(draft.type.title)
+                    Spacer(Modifier.width(6.dp))
+                    Text(ltr(formatDate(draft.date)), style = FaturaType.bodyMd, color = Muted)
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(formatMoneyUi(draft.total, draft.money), style = FaturaType.titleLg, maxLines = 1)
+        }
+        if (expanded) {
+            Spacer(Modifier.height(6.dp))
+            Column(
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .widthIn(min = 168.dp)
+                    .background(Surface, RoundedCornerShape(Dimens.cardRadius))
+                    .border(1.dp, Line, RoundedCornerShape(Dimens.cardRadius))
+            ) {
+                RowAction(text = "حذف المسودة", icon = Icons.Outlined.DeleteOutline, danger = true, onClick = onDelete)
             }
         }
     }

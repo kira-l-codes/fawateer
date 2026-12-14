@@ -11,11 +11,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,6 +35,7 @@ import lb.kiral.fatura.update.UpdateCheck
 import lb.kiral.fatura.update.Updater
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -55,6 +58,9 @@ fun FaturaApp(store: Store, filesDir: File) {
     var paper by remember { mutableStateOf(settings.paper) }
     var previewing by remember { mutableStateOf<Invoice?>(null) }
     var draft by remember { mutableStateOf(emptyInvoice(settings)) }
+    // The unfinished invoices kept on the phone, and which of them the builder is writing into.
+    var drafts by remember { mutableStateOf(store.loadDrafts()) }
+    var draftId by remember { mutableStateOf("") }
     var update by remember { mutableStateOf<UpdateCheck.Release?>(null) }
     // True when the customer list was opened from the builder, so it can offer the way back to the draft.
     var customersFromBuilder by remember { mutableStateOf(false) }
@@ -84,6 +90,47 @@ fun FaturaApp(store: Store, filesDir: File) {
         } else {
             storeFailed = true
         }
+    }
+
+    // The invoice in progress is written on its own, so a phone call or a closed app cannot lose it.
+    // Two seconds after he stops typing, never once per letter: one small write through the same
+    // atomic write and `.bak` as every other file. Only an invoice that is not a real one yet is
+    // kept this way; editing a saved invoice stays a change he has to save.
+    val savingDraft = { candidate: Invoice ->
+        worthSavingDraft(candidate) && invoices.none { it.id == candidate.id }
+    }
+    LaunchedEffect(draft) {
+        if (!savingDraft(draft)) return@LaunchedEffect
+        delay(2000)
+        val saved = withContext(Dispatchers.IO) { store.saveDraft(draft.copy(id = draftId)) }
+        if (saved == null) {
+            storeFailed = true
+        } else {
+            draftId = saved.id
+            drafts = withContext(Dispatchers.IO) { store.loadDrafts() }
+        }
+    }
+
+    // Leaving the app inside those two seconds is the one case the wait cannot cover, so the draft
+    // is written once more, immediately, when the app goes to the background.
+    val latestDraft by rememberUpdatedState(draft)
+    val latestDraftId by rememberUpdatedState(draftId)
+    val lifecycleOwner = LocalContext.current as? androidx.lifecycle.LifecycleOwner
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                val candidate = latestDraft
+                if (worthSavingDraft(candidate) && invoices.none { it.id == candidate.id }) {
+                    val saved = store.saveDraft(candidate.copy(id = latestDraftId))
+                    if (saved != null) {
+                        draftId = saved.id
+                        drafts = store.loadDrafts()
+                    }
+                }
+            }
+        }
+        lifecycleOwner?.lifecycle?.addObserver(observer)
+        onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
     }
 
     var downloading by remember { mutableStateOf(false) }
@@ -338,16 +385,21 @@ fun FaturaApp(store: Store, filesDir: File) {
                     PdfActions.print(context, file, invoice.label, paper)
                 },
                 onSavePdf = {
-                    val file = PdfActions.write(context, invoice, settings, paper)
-                    val uri = PdfActions.saveToDownloads(context, file, PdfActions.downloadName(invoice))
+                    // The number is taken here, in the moment the invoice becomes real. A draft only
+                    // shows the next number, it never holds it, so two unfinished invoices can both
+                    // read 0005 and neither of them can make a saved one repeat it.
+                    val alreadySaved = invoice.id.isNotBlank() && invoices.any { it.id == invoice.id }
+                    val numbered = if (alreadySaved) invoice else invoice.copy(number = store.nextNumber(invoice.type, settings))
+                    val file = PdfActions.write(context, numbered, settings, paper)
+                    val uri = PdfActions.saveToDownloads(context, file, PdfActions.downloadName(numbered))
                     if (uri == null) {
                         saveFailed = true
                     } else {
                         // The record is kept in the same tap: a PDF on the phone with nothing in the
                         // list is a document he cannot find again.
-                        val wasNew = invoice.id.isBlank()
+                        val wasNew = !alreadySaved
                         Sounds.done()
-                        val saved = store.saveInvoice(invoice)
+                        val saved = store.saveInvoice(numbered)
                         if (saved == null) {
                             // The PDF is on the phone; the record is not. Say so instead of
                             // showing a document the list will never have.
@@ -359,6 +411,12 @@ fun FaturaApp(store: Store, filesDir: File) {
                                 numbers[saved.type] = saved.number + 1
                                 persistSettings(settings.copy(nextNumbers = numbers))
                                 draft = emptyInvoice(settings.copy(nextNumbers = numbers))
+                            }
+                            // It is an invoice now, so it leaves the drafts.
+                            if (draftId.isNotBlank()) {
+                                store.deleteDraft(draftId)
+                                draftId = ""
+                                drafts = store.loadDrafts()
                             }
                             invoices = store.loadInvoices()
                             previewing = saved
@@ -405,6 +463,7 @@ fun FaturaApp(store: Store, filesDir: File) {
 
         Screen.INVOICES -> InvoicesScreen(
             invoices = invoices,
+            drafts = drafts,
             onOpen = { invoice ->
                 previewing = invoice
                 paper = settings.paper
@@ -413,11 +472,32 @@ fun FaturaApp(store: Store, filesDir: File) {
             },
             onEdit = { invoice ->
                 // The same invoice goes into the builder with its id, so saving writes it back
-                // instead of making a second copy.
+                // instead of making a second copy. It is a real invoice, so it is not kept as a draft.
+                draftId = ""
                 draft = invoice
                 previewing = null
                 savedPdf = null
                 screen = Screen.BUILDER
+            },
+            onOpenDraft = { unfinished ->
+                // It reopens where he left it. The number on the form is the one it would get if he
+                // saved now; the draft itself holds no number.
+                draftId = unfinished.id
+                draft = unfinished.copy(number = store.nextNumber(unfinished.type, settings))
+                previewing = null
+                savedPdf = null
+                screen = Screen.BUILDER
+            },
+            onDeleteDraft = { unfinished ->
+                val written = store.deleteDraft(unfinished.id)
+                noteStoreResult(written)
+                if (written) {
+                    drafts = store.loadDrafts()
+                    if (draftId == unfinished.id) {
+                        draftId = ""
+                        draft = emptyInvoice(settings)
+                    }
+                }
             },
             onDelete = { invoice ->
                 val written = store.deleteInvoice(invoice.id)
@@ -428,6 +508,7 @@ fun FaturaApp(store: Store, filesDir: File) {
                 }
             },
             onNew = {
+                draftId = ""
                 draft = emptyInvoice(settings)
                 screen = Screen.BUILDER
             },
@@ -497,6 +578,9 @@ fun FaturaApp(store: Store, filesDir: File) {
                 screen = Screen.PRODUCTS
             },
             onNew = {
+                // A new invoice is a new draft: the one already in the list keeps everything he
+                // wrote in it, and this one joins it there instead of taking its place.
+                draftId = ""
                 draft = emptyInvoice(settings)
                 screen = Screen.BUILDER
             },
@@ -516,10 +600,24 @@ private fun emptyInvoice(settings: Settings): Invoice = Invoice(
     items = listOf(LineItem())
 )
 
+/**
+ * Whether an invoice in progress says enough to be worth keeping. A builder that was opened and left
+ * alone is not: writing it would put an empty draft in the list every time the app starts.
+ */
+private fun worthSavingDraft(invoice: Invoice): Boolean =
+    invoice.id.isNotBlank() ||
+        invoice.customer.name.isNotBlank() ||
+        invoice.customer.phone.isNotBlank() ||
+        invoice.note.isNotBlank() ||
+        invoice.discount != 0.0 ||
+        invoice.paid != 0.0 ||
+        invoice.items.any { it.name.isNotBlank() || it.unitPrice != 0.0 || it.desc.isNotBlank() }
+
 /** The file names a person recognises, for the messages that name which files they are about. */
 private fun filesArabic(files: Set<String>): String {
     val names = mapOf(
         "invoices.json" to "الفواتير",
+        "drafts.json" to "المسودات",
         "customers.json" to "الزبائن",
         "products.json" to "المنتجات",
         "notes.json" to "الملاحظات",
