@@ -35,6 +35,7 @@
 
 ## 0.6.6
 
+- The first release that carries the product-sheet fixes and the sounds listed under 0.6.5.
 - The signed build no longer runs out of memory while packaging the APK.
 - A release tag is moved to the commit that was actually built, so an APK and its tag always match.
 
@@ -42,6 +43,7 @@
 
 - The product sheet keeps its price and its buttons above the keyboard.
 - Soft sounds on the taps that matter, with a switch in settings.
+- No APK was published for this tag: the signed build failed. Both changes above reached the phone in 0.6.6.
 
 ## 0.6.4
 
