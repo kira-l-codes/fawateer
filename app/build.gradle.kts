@@ -72,9 +72,16 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.13.1")
 
+    // Google Drive backup: the Identity authorization client asks Google for a short-lived token,
+    // and WorkManager takes the daily copy even when the app is closed.
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
+    implementation("androidx.work:work-runtime:2.10.0")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")
+    // org.json is a stub on a plain JVM test; the real jar lets the backup's own tests read it.
+    testImplementation("org.json:json:20260814")
 
     androidTestImplementation(platform("androidx.compose:compose-bom:2024.10.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
