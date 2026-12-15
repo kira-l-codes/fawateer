@@ -78,3 +78,11 @@ reproduce.
 The item name is what the customer reads on the page, so الصنف takes 46mm of the A4 table and a name that does
 not fit wraps to a second line, with an ellipsis beyond that, instead of being cut silently. الوصف keeps enough
 width for a sentence, and a row grows only when a second line exists, so an ordinary invoice keeps its height.
+
+## 2026-12-16 — The type is a property of the sheet, and each weight is a real file
+
+The family, the weight and the ink live on `SheetStyle` next to the switches, so the preview, the PDF and the
+web page read one object and cannot drift. Each family ships three real files (400, 700, 900) instead of one
+file stretched by the paint: a fake bold on Arabic distorts the joins, and the invoice is the thing the
+customer keeps. A heading is one step above the sheet's own weight, and the heaviest step is where that stops,
+so choosing عريض makes the whole page heavier without losing the hierarchy of size.

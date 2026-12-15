@@ -19,7 +19,8 @@ no server.
 - Per document: currency USD or LBP, discount, the amount paid and the balance due, and an optional note from
   a managed list.
 - The sheet is a template he chooses (كلاسيكي, عصري, مختصر) with its own switches: title band and colour, logo,
-  address, amount box, ruled table, paid rows, signature and terms.
+  address, amount box, ruled table, paid rows, signature and terms, and the type it is set in: the family
+  (Almarai, Cairo, Zain), the weight and the ink, from «تخصيص» in the preview.
 - PDF at A4 or 80mm, chosen on the preview and remembered; save it into Downloads, share it, or print it.
 - Saved documents list, grouped by month, with search, row actions, and editing the same document instead of
   saving a copy.

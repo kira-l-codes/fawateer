@@ -2,12 +2,9 @@ package lb.kiral.fatura.pdf
 
 import android.content.Context
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
-import androidx.core.content.res.ResourcesCompat
 import lb.kiral.fatura.Invoice
 import lb.kiral.fatura.PaperSize
-import lb.kiral.fatura.R
 import lb.kiral.fatura.data.Settings
 import java.io.File
 import java.io.FileOutputStream
@@ -42,9 +39,9 @@ object InvoicePdf {
         ).create()
         val page = document.startPage(info)
         page.canvas.drawColor(Color.WHITE)
-        val cairo = ResourcesCompat.getFont(context, R.font.cairo) ?: Typeface.DEFAULT
-        val mono = ResourcesCompat.getFont(context, R.font.source_code_pro) ?: Typeface.MONOSPACE
-        SheetOpsPainter.paint(page.canvas, sheet, PT_PER_MM, cairo, mono)
+        val faces = SheetFonts.faces(context, settings.sheet.font)
+        val mono = SheetFonts.mono(context)
+        SheetOpsPainter.paint(page.canvas, sheet, PT_PER_MM, faces, mono)
         document.finishPage(page)
         FileOutputStream(file).use { output -> document.writeTo(output) }
         document.close()

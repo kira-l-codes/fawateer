@@ -8,8 +8,10 @@ import lb.kiral.fatura.Money
 import lb.kiral.fatura.Product
 import lb.kiral.fatura.PaperSize
 import lb.kiral.fatura.DEFAULT_TERMS
+import lb.kiral.fatura.SheetFont
 import lb.kiral.fatura.SheetStyle
 import lb.kiral.fatura.SheetTemplate
+import lb.kiral.fatura.SheetWeight
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -330,6 +332,9 @@ class Store(private val dir: File) {
         .put("paidRows", style.paidRows)
         .put("signature", style.signature)
         .put("terms", style.terms)
+        .put("font", style.font.name)
+        .put("weight", style.weight.name)
+        .put("ink", style.ink)
 
     private fun sheetFrom(json: JSONObject?): SheetStyle {
         if (json == null) return SheetStyle()
@@ -346,7 +351,12 @@ class Store(private val dir: File) {
             ruled = json.optBoolean("ruled", base.ruled),
             paidRows = json.optBoolean("paidRows", base.paidRows),
             signature = json.optBoolean("signature", base.signature),
-            terms = json.optBoolean("terms", base.terms)
+            terms = json.optBoolean("terms", base.terms),
+            font = runCatching { SheetFont.valueOf(json.optString("font")) }
+                .getOrDefault(base.font),
+            weight = runCatching { SheetWeight.valueOf(json.optString("weight")) }
+                .getOrDefault(base.weight),
+            ink = json.optLong("ink", base.ink)
         )
     }
 

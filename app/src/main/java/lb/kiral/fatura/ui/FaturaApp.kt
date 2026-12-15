@@ -413,6 +413,9 @@ fun FaturaApp(store: Store, filesDir: File, openBackupTick: Int = 0) {
                     val file = PdfActions.write(context, invoice, settings, paper)
                     PdfActions.print(context, file, invoice.label, paper)
                 },
+                // The type controls write straight into the settings, so the preview above the sheet
+                // redraws on the same tap and nothing has to be applied afterwards.
+                onSheetChange = { chosen -> persistSettings(settings.copy(sheet = chosen)) },
                 onSavePdf = {
                     // The number is taken here, in the moment the invoice becomes real. A draft only
                     // shows the next number, it never holds it, so two unfinished invoices can both

@@ -8,10 +8,8 @@ import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
-import androidx.core.content.res.ResourcesCompat
 import lb.kiral.fatura.Invoice
 import lb.kiral.fatura.PaperSize
-import lb.kiral.fatura.R
 import lb.kiral.fatura.SheetStyle
 import lb.kiral.fatura.data.Settings
 import lb.kiral.fatura.formatDate
@@ -32,10 +30,10 @@ class SheetRenderer(
     private val paper: PaperSize
 ) {
     private val style: SheetStyle = settings.sheet
-    private val cairo: Typeface =
-        ResourcesCompat.getFont(context, R.font.cairo) ?: Typeface.DEFAULT
-    private val mono: Typeface =
-        ResourcesCompat.getFont(context, R.font.source_code_pro) ?: Typeface.MONOSPACE
+    private val faces: List<Typeface> = SheetFonts.faces(context, style.font)
+    private val mono: Typeface = SheetFonts.mono(context)
+    /** The ink the sheet's words are printed in. */
+    private val ink: Int = style.ink.toInt()
     private val logo = runCatching {
         if (settings.logoPath.isBlank()) null else BitmapFactory.decodeFile(settings.logoPath)
     }.getOrNull()
@@ -44,6 +42,7 @@ class SheetRenderer(
         /** Measurement scale in pixels per millimetre; the ops never depend on it. */
         const val MEASURE_SCALE = 8f
 
+        /** The ink every sheet started with, before he could choose another. */
         const val NAVY = 0xFF12263A.toInt()
         const val MUTED = 0xFF4D6076.toInt()
         const val ORANGE = 0xFFC05621.toInt()
@@ -67,14 +66,16 @@ class SheetRenderer(
 
     private fun px(mm: Float): Float = mm * scale
 
-    private fun paint(sizeMm: Float, color: Int, bold: Boolean = false, isMono: Boolean = false): Paint =
-        Paint().apply {
+    private fun paint(sizeMm: Float, color: Int, bold: Boolean = false, isMono: Boolean = false): Paint {
+        // The face is chosen out here: inside Paint's own scope `style` is the paint's fill style.
+        val face = if (isMono) mono else faces[SheetFonts.step(style.weight, bold)]
+        return Paint().apply {
             isAntiAlias = true
             textSize = px(sizeMm)
             this.color = color
-            typeface = if (isMono) mono else cairo
-            isFakeBoldText = bold && !isMono
+            typeface = face
         }
+    }
 
     private fun text(value: String, xMm: Float, yMm: Float, p: Paint, align: Align = Align.RIGHT) {
         ops.add(
@@ -84,7 +85,7 @@ class SheetRenderer(
                 y = yMm,
                 sizeMm = p.textSize / scale,
                 color = p.color,
-                bold = p.isFakeBoldText,
+                bold = p.typeface !== mono && p.typeface !== faces[SheetFonts.step(style.weight, false)],
                 mono = p.typeface === mono,
                 align = align.name.lowercase()
             )
@@ -150,7 +151,10 @@ class SheetRenderer(
     fun layout(): SheetOps {
         ops.clear()
         val heightMm = if (paper == PaperSize.A4) a4() else receipt()
-        return SheetOps(widthMm(paper), heightMm, ops.toList(), logoDataUrl())
+        return SheetOps(
+            widthMm(paper), heightMm, ops.toList(), logoDataUrl(),
+            font = style.font.cssFamily, weight = style.weight.css
+        )
     }
 
     private var cachedLogo: String? = null
@@ -194,7 +198,7 @@ class SheetRenderer(
                 text("الشعار", right - 10f, headTop + 11f, paint(3f, MUTED), Align.CENTER)
             }
         }
-        val namePaint = paint(5.4f, NAVY, true)
+        val namePaint = paint(5.4f, ink, true)
         val linePaint = paint(3.2f, MUTED)
         val business = settings.businessName.ifBlank { invoice.type.title }
         var ty = headTop + 5.6f
@@ -225,7 +229,7 @@ class SheetRenderer(
         val boxH = 21f
         val boxTop = y
         if (style.amountBox) {
-            stroke(right - boxW, boxTop, boxW, boxH, NAVY, 0.3f, 1f)
+            stroke(right - boxW, boxTop, boxW, boxH, ink, 0.3f, 1f)
             val rows = listOf(
                 invoice.type.numberLabel to ltr(invoice.number.toString().padStart(4, '0')),
                 "التاريخ" to formatDate(invoice.date),
@@ -236,8 +240,8 @@ class SheetRenderer(
                 fill(right - 30f, rowTop, 30f, 7f, TINT)
                 if (index > 0) line(right - boxW, rowTop, right, rowTop, LINE)
                 line(right - 30f, rowTop, right - 30f, rowTop + 7f, LINE)
-                text(label, right - 2f, rowTop + 4.7f, paint(3.1f, NAVY, true), Align.RIGHT)
-                text(value, right - 32f, rowTop + 4.7f, paint(3.4f, NAVY, false, true), Align.RIGHT)
+                text(label, right - 2f, rowTop + 4.7f, paint(3.1f, ink, true), Align.RIGHT)
+                text(value, right - 32f, rowTop + 4.7f, paint(3.4f, ink, false, true), Align.RIGHT)
             }
         }
         var billBottom = boxTop
@@ -245,7 +249,7 @@ class SheetRenderer(
             var by = boxTop + 3.2f
             text("إلى", left + 60f, by, paint(3f, MUTED), Align.RIGHT)
             by += 5.2f
-            text(invoice.customer.name.ifBlank { "بلا زبون" }, left + 60f, by, paint(4.4f, NAVY, true), Align.RIGHT)
+            text(invoice.customer.name.ifBlank { "بلا زبون" }, left + 60f, by, paint(4.4f, ink, true), Align.RIGHT)
             by += 4.8f
             if (invoice.customer.phone.isNotBlank()) {
                 text(ltr(invoice.customer.phone), left + 60f, by, paint(3.2f, MUTED, false, true), Align.RIGHT)
@@ -265,7 +269,7 @@ class SheetRenderer(
             fill(left, y, contentW, headerH, TINT)
             stroke(left, y, contentW, headerH, LINE)
         }
-        val headerPaint = paint(3.2f, NAVY, true)
+        val headerPaint = paint(3.2f, ink, true)
         val colX = floatArrayOf(right, right - cols[0], right - cols[0] - cols[1], right - cols[0] - cols[1] - cols[2], right - cols[0] - cols[1] - cols[2] - cols[3])
         text("الصنف", colX[0] - 2f, y + 5f, headerPaint, Align.RIGHT)
         text("الوصف", colX[1] - 2f, y + 5f, headerPaint, Align.RIGHT)
@@ -282,9 +286,9 @@ class SheetRenderer(
         }
         y += headerH
 
-        val itemPaint = paint(3.4f, NAVY)
+        val itemPaint = paint(3.4f, ink)
         val descPaint = paint(3f, MUTED)
-        val numPaint = paint(3.3f, NAVY, false, true)
+        val numPaint = paint(3.3f, ink, false, true)
         // One line of text in a cell, and the room a row needs when it holds two of them. A row of
         // single lines is exactly the height it always was.
         val cellLineH = 4.4f
@@ -327,7 +331,7 @@ class SheetRenderer(
         val totalsLeft = left
         val totalsRight = left + totalsW
         if (style.ruled) {
-            stroke(totalsLeft, totalsTop, totalsW, totalRowH * rows.size, NAVY, 0.3f, 1f)
+            stroke(totalsLeft, totalsTop, totalsW, totalRowH * rows.size, ink, 0.3f, 1f)
         }
         rows.forEachIndexed { index, (label, value, last) ->
             val rowTop = totalsTop + index * totalRowH
@@ -340,7 +344,7 @@ class SheetRenderer(
             } else if (index > 0) {
                 line(totalsLeft, rowTop, totalsRight, rowTop, LINE)
             }
-            val color = if (highlight) Color.WHITE else NAVY
+            val color = if (highlight) Color.WHITE else ink
             text(label, totalsRight - 2f, rowTop + 4.8f, paint(3.2f, color, true), Align.RIGHT)
             text(value, totalsLeft + 2f, rowTop + 4.8f, paint(3.5f, color, last, true), Align.LEFT)
         }
@@ -358,12 +362,12 @@ class SheetRenderer(
         if (style.signature) {
             y = maxOf(y + 14f, 246f)
             line(left + 15f, y, left + 95f, y, MUTED, 0.3f)
-            text("التوقيع", left + 55f, y - 2f, paint(3.2f, NAVY, true), Align.CENTER)
+            text("التوقيع", left + 55f, y - 2f, paint(3.2f, ink, true), Align.CENTER)
             y += 8f
         }
         if (style.terms && settings.termsText.isNotBlank()) {
             y += 4f
-            text("شروط الفاتورة", 105f, y, paint(3.2f, NAVY, true), Align.CENTER)
+            text("شروط الفاتورة", 105f, y, paint(3.2f, ink, true), Align.CENTER)
             y += 4.6f
             val termsPaint = paint(3f, MUTED)
             wrap(settings.termsText, termsPaint, 150f).forEach {
@@ -412,7 +416,7 @@ class SheetRenderer(
             y += size + 3f
         }
 
-        val namePaint = paint(3.9f, NAVY, true)
+        val namePaint = paint(3.9f, ink, true)
         wrap(settings.businessName.ifBlank { invoice.type.title }, namePaint, contentW).forEach {
             text(it, left + contentW / 2f, y + 3f, namePaint, Align.CENTER)
             y += 4.6f
@@ -441,14 +445,14 @@ class SheetRenderer(
                 "المبلغ المستحق" to moneyLtr(invoice.total)
             )
             val h = 5.6f
-            stroke(left, y, contentW, h * 3, NAVY, 0.25f, 0.8f)
+            stroke(left, y, contentW, h * 3, ink, 0.25f, 0.8f)
             rows.forEachIndexed { index, (label, value) ->
                 val rowTop = y + index * h
                 fill(right - 26f, rowTop, 26f, h, TINT)
                 if (index > 0) line(left, rowTop, right, rowTop, LINE)
                 line(right - 26f, rowTop, right - 26f, rowTop + h, LINE)
-                text(label, right - 1.5f, rowTop + 3.7f, paint(2.5f, NAVY, true), Align.RIGHT)
-                text(value, right - 27.5f, rowTop + 3.7f, paint(2.7f, NAVY, false, true), Align.RIGHT)
+                text(label, right - 1.5f, rowTop + 3.7f, paint(2.5f, ink, true), Align.RIGHT)
+                text(value, right - 27.5f, rowTop + 3.7f, paint(2.7f, ink, false, true), Align.RIGHT)
             }
             y += h * 3 + 3f
         }
@@ -456,7 +460,7 @@ class SheetRenderer(
         if (invoice.customer.name.isNotBlank() || invoice.customer.phone.isNotBlank()) {
             text("إلى", right, y + 2.6f, paint(2.4f, MUTED), Align.RIGHT)
             y += 4f
-            text(invoice.customer.name.ifBlank { "بلا زبون" }, right, y + 2.8f, paint(3.2f, NAVY, true), Align.RIGHT)
+            text(invoice.customer.name.ifBlank { "بلا زبون" }, right, y + 2.8f, paint(3.2f, ink, true), Align.RIGHT)
             y += 4.4f
             if (invoice.customer.phone.isNotBlank()) {
                 text(ltr(invoice.customer.phone), right, y + 2.6f, paint(2.6f, MUTED, false, true), Align.RIGHT)
@@ -466,10 +470,10 @@ class SheetRenderer(
         line(left, y + 1f, right, y + 1f, LINE, 0.3f)
         y += 4f
 
-        val itemPaint = paint(3f, NAVY, true)
+        val itemPaint = paint(3f, ink, true)
         val descPaint = paint(2.6f, MUTED)
         val numPaint = paint(2.6f, MUTED, false, true)
-        val totalPaint = paint(3f, NAVY, true, true)
+        val totalPaint = paint(3f, ink, true, true)
         invoice.items.forEach { item ->
             wrap(item.name, itemPaint, contentW).forEach {
                 text(it, right, y + 2.9f, itemPaint, Align.RIGHT)
@@ -498,7 +502,7 @@ class SheetRenderer(
         }
         val rowH = 5.2f
         val totalsTop = y
-        if (style.ruled) stroke(left, totalsTop, contentW, rowH * rows.size, NAVY, 0.25f, 0.8f)
+        if (style.ruled) stroke(left, totalsTop, contentW, rowH * rows.size, ink, 0.25f, 0.8f)
         rows.forEachIndexed { index, (label, value, last) ->
             val rowTop = totalsTop + index * rowH
             val highlight = last && style.paidRows
@@ -506,7 +510,7 @@ class SheetRenderer(
             if (style.ruled && !highlight) fill(right - 26f, rowTop, 26f, rowH, TINT)
             if (index > 0) line(left, rowTop, right, rowTop, LINE)
             if (style.ruled) line(right - 26f, rowTop, right - 26f, rowTop + rowH, LINE)
-            val color = if (highlight) Color.WHITE else NAVY
+            val color = if (highlight) Color.WHITE else ink
             text(label, right - 1.5f, rowTop + 3.5f, paint(2.6f, color, true), Align.RIGHT)
             text(value, left + 1.5f, rowTop + 3.5f, paint(2.8f, color, last, true), Align.LEFT)
         }
@@ -523,7 +527,7 @@ class SheetRenderer(
         if (style.signature) {
             y += 6f
             line(left + 8f, y, right - 8f, y, MUTED, 0.25f)
-            text("التوقيع", left + contentW / 2f, y - 1.6f, paint(2.5f, NAVY, true), Align.CENTER)
+            text("التوقيع", left + contentW / 2f, y - 1.6f, paint(2.5f, ink, true), Align.CENTER)
             y += 4.5f
         }
         if (style.terms && settings.termsText.isNotBlank()) {
