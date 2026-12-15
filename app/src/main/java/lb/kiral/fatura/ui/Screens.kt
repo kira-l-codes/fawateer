@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -72,6 +74,10 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -84,7 +90,10 @@ import lb.kiral.fatura.Invoice
 import lb.kiral.fatura.Money
 import lb.kiral.fatura.DEFAULT_TERMS
 import lb.kiral.fatura.PaperSize
+import lb.kiral.fatura.R
+import lb.kiral.fatura.SheetFont
 import lb.kiral.fatura.SheetStyle
+import lb.kiral.fatura.SheetWeight
 import lb.kiral.fatura.SheetTemplate
 import lb.kiral.fatura.data.Settings
 import lb.kiral.fatura.pdf.InvoicePdf
@@ -109,9 +118,13 @@ fun PreviewScreen(
     onSavePdf: () -> Unit,
     savedPdf: android.net.Uri?,
     onOpenSavedPdf: () -> Unit,
+    onSheetChange: (SheetStyle) -> Unit,
     onBack: () -> Unit
 ) {
     var askAboutEmpty by remember { mutableStateOf(false) }
+    // The sheet of options sits over the bottom of the screen, so the page he is changing stays in
+    // sight above it and every tap shows its own result on the invoice itself.
+    var customise by remember { mutableStateOf(false) }
     val hasNothingInIt = invoice.items.none { item ->
         item.name.isNotBlank() || item.unitPrice > 0.0 || item.qty > 1
     }
@@ -164,6 +177,24 @@ fun PreviewScreen(
                             options = PaperSize.entries.map { it.label to (paper == it) },
                             onSelect = { index -> onPaperChange(PaperSize.entries[index]) }
                         )
+                        Spacer(Modifier.width(8.dp))
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(Dimens.chipRadius))
+                                .border(1.dp, Line, RoundedCornerShape(Dimens.chipRadius))
+                                .clickable { customise = true }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Outlined.Palette,
+                                contentDescription = null,
+                                tint = Navy,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("تخصيص", style = FaturaType.labelLg, color = Navy)
+                        }
                     }
                     if (savedPdf != null) {
                         Spacer(Modifier.height(10.dp))
@@ -217,8 +248,123 @@ fun PreviewScreen(
                     }
                 }
             }
+            if (customise) {
+                // Tapping the page itself closes the sheet: the page is the thing he wants to look
+                // at, so it is also the way out.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { customise = false }
+                )
+                CustomiseSheet(
+                    style = settings.sheet,
+                    onChange = onSheetChange,
+                    onDone = { customise = false },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
+            }
         }
     }
+}
+
+/**
+ * The type controls for the printed sheet: the family, how heavy it is, and the ink it is printed
+ * in. Every choice is written straight into the settings, so the page above redraws while he taps
+ * and what he saves is what he saw.
+ */
+@Composable
+private fun CustomiseSheet(
+    style: SheetStyle,
+    onChange: (SheetStyle) -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Surface, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+            .padding(start = Dimens.gutter, end = Dimens.gutter, top = 10.dp, bottom = 20.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .width(36.dp)
+                .height(4.dp)
+                .clip(CircleShape)
+                .background(Line)
+                .align(Alignment.CenterHorizontally)
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text("تخصيص", style = FaturaType.titleMd, color = Navy, modifier = Modifier.weight(1f), textAlign = TextAlign.Right)
+            Text(
+                "تم",
+                style = FaturaType.labelLg,
+                color = Orange,
+                modifier = Modifier.clickable { onDone() }.padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+
+        Text("الخط", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+        Spacer(Modifier.height(6.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SheetFont.entries.forEach { font ->
+                val chosen = style.font == font
+                Text(
+                    font.title,
+                    style = FaturaType.bodyMd.copy(fontFamily = sheetFontFamily(font)),
+                    color = if (chosen) Color.White else Navy,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(Dimens.chipRadius))
+                        .background(if (chosen) Navy else Paper)
+                        .border(1.dp, if (chosen) Navy else Line, RoundedCornerShape(Dimens.chipRadius))
+                        .clickable { onChange(style.copy(font = font)) }
+                        .padding(vertical = 10.dp),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Text("الوزن", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+        Spacer(Modifier.height(6.dp))
+        SegmentedControl(
+            options = SheetWeight.entries.map { it.title to (style.weight == it) },
+            onSelect = { index -> onChange(style.copy(weight = SheetWeight.entries[index])) },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(Modifier.height(12.dp))
+        Text("اللون", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+        Spacer(Modifier.height(8.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            SheetStyle.INK_COLORS.forEach { ink ->
+                val chosen = style.ink == ink.argb
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(Color(ink.argb))
+                        .border(if (chosen) 2.dp else 0.dp, if (chosen) Orange else Color.Transparent, CircleShape)
+                        .clickable { onChange(style.copy(ink = ink.argb)) }
+                        // The swatch has no word of its own, so it carries its name for anyone who
+                        // cannot see the colour, and for the capture that checks the sheet.
+                        .semantics { contentDescription = ink.title }
+                )
+            }
+        }
+    }
+}
+
+/** The family a chip is drawn in, so the name of a font is shown in that font. */
+private fun sheetFontFamily(font: SheetFont): FontFamily = when (font) {
+    SheetFont.ALMARAI -> FontFamily(Font(R.font.almarai_regular))
+    SheetFont.CAIRO -> FontFamily(Font(R.font.cairo))
+    SheetFont.ZAIN -> FontFamily(Font(R.font.zain_regular))
 }
 
 @Composable
@@ -916,7 +1062,18 @@ fun SettingsScreen(
                                 .clip(RoundedCornerShape(Dimens.chipRadius))
                                 .background(if (on) Orange.copy(alpha = 0.10f) else Paper)
                                 .border(1.dp, if (on) Orange else Line, RoundedCornerShape(Dimens.chipRadius))
-                                .clickable { onSettings(settings.copy(sheet = SheetStyle.of(template))) }
+                                // A template sets the switches; the type he chose stays his.
+                                .clickable {
+                                    onSettings(
+                                        settings.copy(
+                                            sheet = SheetStyle.of(template).copy(
+                                                font = settings.sheet.font,
+                                                weight = settings.sheet.weight,
+                                                ink = settings.sheet.ink
+                                            )
+                                        )
+                                    )
+                                }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {

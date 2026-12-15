@@ -19,7 +19,7 @@ object SheetOpsPainter {
         canvas: Canvas,
         sheet: SheetOps,
         pxPerMm: Float,
-        cairo: Typeface,
+        faces: List<Typeface>,
         mono: Typeface
     ) {
         val logo = sheet.logo?.let { decode(it) }
@@ -55,8 +55,9 @@ object SheetOpsPainter {
                         isAntiAlias = true
                         textSize = op.sizeMm * pxPerMm
                         color = op.color
-                        typeface = if (op.mono) mono else cairo
-                        isFakeBoldText = op.bold && !op.mono
+                        typeface = if (op.mono) mono else faces[
+                            (SheetFonts.stepOf(sheet.weight) + if (op.bold) 1 else 0).coerceAtMost(2)
+                        ]
                         textAlign = when (op.align) {
                             "left" -> Paint.Align.LEFT
                             "center" -> Paint.Align.CENTER

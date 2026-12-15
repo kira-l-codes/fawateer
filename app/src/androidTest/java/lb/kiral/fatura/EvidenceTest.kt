@@ -356,6 +356,36 @@ class EvidenceTest {
             Thread.sleep(900)
         }
 
+        // The type controls. The sheet sits over the bottom of the screen, so the capture has to
+        // show the invoice still above it: the page is what he is changing.
+        step("5f-customise-sheet", "الوزن") {
+            tap("تخصيص")
+            Thread.sleep(900)
+        }
+
+        // A choice changes the page while the sheet is open, which is the whole point of it.
+        step("5g-customise-zain-bold-purple", "الوزن") {
+            tap("Zain")
+            Thread.sleep(700)
+            tap("عريض")
+            Thread.sleep(700)
+            tapDesc("بنفسجي")
+            Thread.sleep(900)
+        }
+
+        // Back to what the rest of the captures expect, and the sheet closed so the buttons below
+        // it can be tapped again.
+        step("5h-customise-back-to-default", "مشاركة PDF") {
+            tap("Almarai")
+            Thread.sleep(500)
+            tap("عادي")
+            Thread.sleep(500)
+            tapDesc("كحلي")
+            Thread.sleep(500)
+            tap("تم")
+            Thread.sleep(700)
+        }
+
         step("6-saved-downloads", "تم حفظ الملف في التنزيلات") {
             tap("حفظ PDF")
             Thread.sleep(1500)

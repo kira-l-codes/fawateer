@@ -1,5 +1,7 @@
 package lb.kiral.fatura.pdf
 
+import lb.kiral.fatura.SheetFont
+import lb.kiral.fatura.SheetWeight
 import kotlin.math.roundToLong
 
 /**
@@ -93,12 +95,17 @@ data class SheetOps(
     val widthMm: Float,
     val heightMm: Float,
     val ops: List<SheetOp>,
-    val logo: String? = null
+    val logo: String? = null,
+    /** The typeface family, as the web page names it. */
+    val font: String = SheetFont.ALMARAI.cssFamily,
+    /** The weight the body of the sheet is set at; a heading is one step above it. */
+    val weight: Int = SheetWeight.NORMAL.css
 ) {
     fun toJson(): String {
         val builder = StringBuilder()
         builder.append("{\"widthMm\":").append(SheetOp.n(widthMm))
             .append(",\"heightMm\":").append(SheetOp.n(heightMm))
+            .append(",\"font\":\"").append(font).append("\",\"weight\":").append(weight)
         if (logo != null) builder.append(",\"logo\":\"").append(logo).append("\"")
         builder.append(",\"ops\":[")
         ops.forEachIndexed { index, op ->

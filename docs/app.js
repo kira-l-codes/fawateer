@@ -31,6 +31,9 @@ function styleOf(template) {
     paidRows: false,
     signature: true,
     terms: true,
+    font: 'ALMARAI',
+    weight: 'NORMAL',
+    ink: '#FF12263A',
   };
   const t = TEMPLATES[template] || TEMPLATES.CLASSIC;
   return Object.assign(base, { template }, t.style);
@@ -348,8 +351,15 @@ function renderTemplates() {
     if (state.settings.sheet.template === key) b.classList.add('on');
     b.addEventListener('click', () => {
       const paidRows = state.settings.sheet.paidRows;
+      const kept = {
+        font: state.settings.sheet.font,
+        weight: state.settings.sheet.weight,
+        ink: state.settings.sheet.ink,
+      };
       state.settings.sheet = styleOf(key);
       state.settings.sheet.paidRows = paidRows;
+      // A template sets the switches; the type he chose stays his.
+      Object.assign(state.settings.sheet, kept);
       syncForm();
       render();
     });
@@ -369,6 +379,85 @@ function renderColors() {
     b.addEventListener('click', () => {
       state.settings.sheet.bandColor = argb;
       renderColors();
+      render();
+    });
+    box.append(b);
+  });
+}
+
+// The type of the sheet: the family, how heavy it is, and the ink it is printed in. The same three
+// choices the phone app offers, kept in the same order.
+
+const FONT_LIST = [
+  ['ALMARAI', 'Almarai'],
+  ['CAIRO', 'Cairo'],
+  ['ZAIN', 'Zain'],
+];
+
+const WEIGHT_LIST = [
+  ['NORMAL', 'عادي'],
+  ['MEDIUM', 'متوسط'],
+  ['BOLD', 'عريض'],
+];
+
+const INK_LIST = [
+  ['كحلي', '#FF12263A'],
+  ['أسود', '#FF1A1A1A'],
+  ['طيني', '#FFC05621'],
+  ['زيتوني', '#FF55663C'],
+  ['عنابي', '#FF7A2E2E'],
+  ['رمادي دافئ', '#FF7C7669'],
+  ['أزرق', '#FF2F5D8A'],
+  ['بنفسجي', '#FF5B3A8A'],
+];
+
+function renderFonts() {
+  const box = el('fonts');
+  box.innerHTML = '';
+  FONT_LIST.forEach(([key, name]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = name;
+    b.style.fontFamily = "'" + name + "', sans-serif";
+    if ((state.settings.sheet.font || 'ALMARAI') === key) b.classList.add('on');
+    b.addEventListener('click', () => {
+      state.settings.sheet.font = key;
+      renderFonts();
+      render();
+    });
+    box.append(b);
+  });
+}
+
+function renderWeights() {
+  const box = el('weights');
+  box.innerHTML = '';
+  WEIGHT_LIST.forEach(([key, name]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = name;
+    if ((state.settings.sheet.weight || 'NORMAL') === key) b.classList.add('on');
+    b.addEventListener('click', () => {
+      state.settings.sheet.weight = key;
+      renderWeights();
+      render();
+    });
+    box.append(b);
+  });
+}
+
+function renderInks() {
+  const box = el('inks');
+  box.innerHTML = '';
+  INK_LIST.forEach(([name, argb]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.title = name;
+    b.style.background = cssColor(argb);
+    if ((state.settings.sheet.ink || '#FF12263A') === argb) b.classList.add('on');
+    b.addEventListener('click', () => {
+      state.settings.sheet.ink = argb;
+      renderInks();
       render();
     });
     box.append(b);
@@ -557,6 +646,9 @@ function syncForm() {
   document.querySelectorAll('#papers button').forEach((x) => x.classList.toggle('on', x.dataset.paper === state.settings.paper));
   renderTemplates();
   renderColors();
+  renderFonts();
+  renderWeights();
+  renderInks();
 }
 
 function boot() {

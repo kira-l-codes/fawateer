@@ -15,6 +15,26 @@ enum class SheetTemplate(val title: String, val hint: String) {
 
 data class BandColor(val title: String, val argb: Long)
 
+/**
+ * The three typefaces the sheet can be set in. [title] is the font's own name, printed in the font
+ * itself in the picker, because a font is chosen by looking at it, not by reading about it.
+ */
+enum class SheetFont(val title: String, val cssFamily: String) {
+    ALMARAI("Almarai", "Almarai"),
+    CAIRO("Cairo", "Cairo"),
+    ZAIN("Zain", "Zain")
+}
+
+/**
+ * How heavy the sheet's type is. Three steps, each one a real file of the family, never a stretched
+ * outline: [css] is the weight the web page asks for and the app picks the matching file.
+ */
+enum class SheetWeight(val title: String, val css: Int) {
+    NORMAL("عادي", 400),
+    MEDIUM("متوسط", 700),
+    BOLD("عريض", 900)
+}
+
 data class SheetStyle(
     val template: SheetTemplate = SheetTemplate.CLASSIC,
     val band: Boolean = true,
@@ -30,7 +50,13 @@ data class SheetStyle(
     /** المبلغ المدفوع and الرصيد المستحق. Off unless he records a payment on the invoice. */
     val paidRows: Boolean = false,
     val signature: Boolean = true,
-    val terms: Boolean = true
+    val terms: Boolean = true,
+    /** The typeface the whole sheet is set in. */
+    val font: SheetFont = SheetFont.ALMARAI,
+    /** How heavy that typeface is drawn. */
+    val weight: SheetWeight = SheetWeight.NORMAL,
+    /** The ink the sheet's words are printed in. */
+    val ink: Long = 0xFF12263A
 ) {
     companion object {
         val BAND_COLORS = listOf(
@@ -40,6 +66,18 @@ data class SheetStyle(
             BandColor("عنابي", 0xFF7A2E2E),
             BandColor("برتقالي", 0xFFC05621),
             BandColor("رمادي", 0xFF4D6076)
+        )
+
+        /** The eight inks the sheet can be printed in, in the order the picker shows them. */
+        val INK_COLORS = listOf(
+            BandColor("كحلي", 0xFF12263A),
+            BandColor("أسود", 0xFF1A1A1A),
+            BandColor("طيني", 0xFFC05621),
+            BandColor("زيتوني", 0xFF55663C),
+            BandColor("عنابي", 0xFF7A2E2E),
+            BandColor("رمادي دافئ", 0xFF7C7669),
+            BandColor("أزرق", 0xFF2F5D8A),
+            BandColor("بنفسجي", 0xFF5B3A8A)
         )
 
         /** What each template starts from; he can then change any switch. */

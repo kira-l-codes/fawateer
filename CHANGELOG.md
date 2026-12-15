@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0
+
+- The invoice has type of its own: «تخصيص» beside the paper switch opens one sheet with three groups —
+  الخط (Almarai, Cairo, Zain), الوزن (عادي, متوسط, عريض) and اللون (eight inks). The page above the sheet
+  redraws on the same tap, and the choice is saved with the rest of the sheet's switches, so the preview,
+  the printed PDF and the web page all print the same type.
+- Every family ships three real weights, so a heavier sheet is a heavier drawing of the letters rather than
+  an outline stretched by the paint, and the PDF embeds the font it was set in.
+- Switching the sheet template keeps the type he chose.
+
 ## 0.7.2
 
 - The pinch and the drag are smooth. The page used to be drawn again at twice the width in the middle

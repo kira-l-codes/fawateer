@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import lb.kiral.fatura.data.Settings
 import lb.kiral.fatura.pdf.SheetRenderer
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,11 +59,9 @@ class SheetRenderTest {
         )
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.WHITE)
-        val cairo = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.cairo)
-            ?: android.graphics.Typeface.DEFAULT
-        val mono = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.source_code_pro)
-            ?: android.graphics.Typeface.MONOSPACE
-        lb.kiral.fatura.pdf.SheetOpsPainter.paint(canvas, sheet, pxPerMm, cairo, mono)
+        val faces = lb.kiral.fatura.pdf.SheetFonts.faces(context, settings.sheet.font)
+        val mono = lb.kiral.fatura.pdf.SheetFonts.mono(context)
+        lb.kiral.fatura.pdf.SheetOpsPainter.paint(canvas, sheet, pxPerMm, faces, mono)
 
         var ink = 0
         for (x in 0 until bitmap.width step 7) {
@@ -103,6 +102,24 @@ class SheetRenderTest {
             settings(SheetStyle.of(SheetTemplate.MODERN)),
             6f
         )
+    }
+
+    /**
+     * The three type choices reach the page itself: the family and the weight the sheet was set in,
+     * and the ink its words are printed in. The default ink is the navy every sheet started with, so
+     * a chosen ink that never appears would mean the setting was dropped somewhere on the way.
+     */
+    @Test
+    fun theChosenTypeIsWhatTheSheetIsSetIn() {
+        val purple = 0xFF5B3A8A
+        val style = SheetStyle(font = SheetFont.ZAIN, weight = SheetWeight.BOLD, ink = purple)
+        val sheet = SheetRenderer(context, invoice(DocType.INVOICE), settings(style), PaperSize.A4).layout()
+        assertEquals("the family travels with the sheet", "Zain", sheet.font)
+        assertEquals("the weight travels with the sheet", 900, sheet.weight)
+        val words = sheet.ops.filterIsInstance<lb.kiral.fatura.pdf.SheetOp.Text>()
+        assertTrue("no word is printed in the chosen ink", words.any { it.color == purple.toInt() })
+        assertTrue("no word is printed in the old navy", words.none { it.color == 0xFF12263A.toInt() })
+        render("sheet-a4-zain-bold-purple", PaperSize.A4, invoice(DocType.INVOICE), settings(style), 6f)
     }
 
     /** The balance is المجموع minus what was paid, and never below zero. */

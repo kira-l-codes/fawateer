@@ -39,6 +39,7 @@ import lb.kiral.fatura.data.Settings
 import android.graphics.Typeface
 import androidx.core.content.res.ResourcesCompat
 import lb.kiral.fatura.R
+import lb.kiral.fatura.pdf.SheetFonts
 import lb.kiral.fatura.pdf.SheetOpsPainter
 import lb.kiral.fatura.pdf.SheetRenderer
 import kotlinx.coroutines.delay
@@ -184,9 +185,9 @@ fun SheetPreview(
             val image = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(image)
             canvas.drawColor(Color.WHITE)
-            val cairo = ResourcesCompat.getFont(context, R.font.cairo) ?: Typeface.DEFAULT
-            val mono = ResourcesCompat.getFont(context, R.font.source_code_pro) ?: Typeface.MONOSPACE
-            SheetOpsPainter.paint(canvas, sheet, pxPerMm, cairo, mono)
+            val faces = SheetFonts.faces(context, settings.sheet.font)
+            val mono = SheetFonts.mono(context)
+            SheetOpsPainter.paint(canvas, sheet, pxPerMm, faces, mono)
             image
         }
         Image(

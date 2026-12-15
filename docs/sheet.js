@@ -9,6 +9,16 @@
 
 const MEASURE = 8; // measurement scale in px per mm; the ops never depend on the output scale
 
+// The families the sheet can be set in, and the three real weights each one ships.
+const FONTS = { ALMARAI: 'Almarai', CAIRO: 'Cairo', ZAIN: 'Zain' };
+const WEIGHT_STEPS = [400, 700, 900];
+const WEIGHTS = { NORMAL: 0, MEDIUM: 1, BOLD: 2 };
+
+// The family and step the layout is being built for, set at the top of sheetLayout. A heading is
+// one step above the sheet's own weight, the same rule the phone app follows.
+let FACE = { family: FONTS.ALMARAI, step: 0 };
+let INK = '#FF12263A';
+
 const COL = {
   navy: '#FF12263A',
   muted: '#FF4D6076',
@@ -67,7 +77,9 @@ function measureCtx() {
 }
 
 function fontAt(sizeMm, bold, mono, scale) {
-  return (bold ? '700 ' : '400 ') + (sizeMm * scale) + 'px ' + (mono ? '"Source Code Pro"' : 'Cairo');
+  const weight = mono ? (bold ? 700 : 400) : WEIGHT_STEPS[Math.min(FACE.step + (bold ? 1 : 0), 2)];
+  const family = mono ? '"Source Code Pro"' : '"' + FACE.family + '", sans-serif';
+  return weight + ' ' + (sizeMm * scale) + 'px ' + family;
 }
 
 function fontFor(sizeMm, bold, mono) {
@@ -168,6 +180,8 @@ function invoiceTotals(inv) {
  */
 function sheetLayout(inv, set, paper) {
   const style = set.sheet || {};
+  FACE = { family: FONTS[style.font] || FONTS.ALMARAI, step: WEIGHTS[style.weight] || 0 };
+  INK = style.ink || COL.navy;
   const type = TYPES[inv.type] || TYPES.INVOICE;
   const ops = [];
   const { subtotal, total, balance } = invoiceTotals(inv);
@@ -232,7 +246,7 @@ function sheetLayout(inv, set, paper) {
     const business = String(set.businessName || '').trim() || type.title;
     let ty = headTop + 5.6;
     wrapText(business, 5.4, true, false, contentW - logoRoom).forEach((l) => {
-      text(l, centre, ty, 5.4, COL.navy, true, false, 'center');
+      text(l, centre, ty, 5.4, INK, true, false, 'center');
       ty += 6.2;
     });
     if (style.address) {
@@ -254,7 +268,7 @@ function sheetLayout(inv, set, paper) {
     const boxH = 21;
     const boxTop = y;
     if (style.amountBox) {
-      stroke(right - boxW, boxTop, boxW, boxH, COL.navy, 0.3, 1);
+      stroke(right - boxW, boxTop, boxW, boxH, INK, 0.3, 1);
       const rows = [
         [type.numberLabel, ltr(String(inv.number).padStart(4, '0'))],
         ['التاريخ', formatDate(inv.date)],
@@ -265,8 +279,8 @@ function sheetLayout(inv, set, paper) {
         fill(right - 30, rowTop, 30, 7, COL.tint);
         if (i > 0) line(right - boxW, rowTop, right, rowTop);
         line(right - 30, rowTop, right - 30, rowTop + 7);
-        text(label, right - 2, rowTop + 4.7, 3.1, COL.navy, true, false, 'right');
-        text(value, right - 32, rowTop + 4.7, 3.4, COL.navy, false, true, 'right');
+        text(label, right - 2, rowTop + 4.7, 3.1, INK, true, false, 'right');
+        text(value, right - 32, rowTop + 4.7, 3.4, INK, false, true, 'right');
       });
     }
     let billBottom = boxTop;
@@ -276,7 +290,7 @@ function sheetLayout(inv, set, paper) {
       let by = boxTop + 3.2;
       text('إلى', left + 60, by, 3, COL.muted, false, false, 'right');
       by += 5.2;
-      text(customerName || 'بلا زبون', left + 60, by, 4.4, COL.navy, true, false, 'right');
+      text(customerName || 'بلا زبون', left + 60, by, 4.4, INK, true, false, 'right');
       by += 4.8;
       if (customerPhone) {
         text(ltr(customerPhone), left + 60, by, 3.2, COL.muted, false, true, 'right');
@@ -298,11 +312,11 @@ function sheetLayout(inv, set, paper) {
       fill(left, y, contentW, headerH, COL.tint);
       stroke(left, y, contentW, headerH, COL.line);
     }
-    text('الصنف', colX[0] - 2, y + 5, 3.2, COL.navy, true, false, 'right');
-    text('الوصف', colX[1] - 2, y + 5, 3.2, COL.navy, true, false, 'right');
-    text('سعر الوحدة', colX[2] - cols[2] / 2, y + 5, 3.2, COL.navy, true, false, 'center');
-    text('الكمية', colX[3] - cols[3] / 2, y + 5, 3.2, COL.navy, true, false, 'center');
-    text('السعر', colX[4] - cols[4] / 2, y + 5, 3.2, COL.navy, true, false, 'center');
+    text('الصنف', colX[0] - 2, y + 5, 3.2, INK, true, false, 'right');
+    text('الوصف', colX[1] - 2, y + 5, 3.2, INK, true, false, 'right');
+    text('سعر الوحدة', colX[2] - cols[2] / 2, y + 5, 3.2, INK, true, false, 'center');
+    text('الكمية', colX[3] - cols[3] / 2, y + 5, 3.2, INK, true, false, 'center');
+    text('السعر', colX[4] - cols[4] / 2, y + 5, 3.2, INK, true, false, 'center');
     if (style.ruled) {
       for (let i = 1; i < cols.length; i++) line(colX[i], y, colX[i], y + headerH);
     } else {
@@ -320,14 +334,14 @@ function sheetLayout(inv, set, paper) {
       const lines = Math.max(nameLines.length, descLines.length, 1);
       const height = Math.max(rowH, 5.5 + (lines - 1) * cellLineH + 3);
       nameLines.forEach((line, index) => {
-        text(line, colX[0] - 2, y + 5.5 + index * cellLineH, 3.4, COL.navy, false, false, 'right');
+        text(line, colX[0] - 2, y + 5.5 + index * cellLineH, 3.4, INK, false, false, 'right');
       });
       descLines.forEach((line, index) => {
         text(line, colX[1] - 2, y + 5.5 + index * cellLineH, 3, COL.muted, false, false, 'right');
       });
-      text(ltr(formatMoney(item.unitPrice, money)), colX[2] - cols[2] / 2, y + 5.5, 3.3, COL.navy, false, true, 'center');
-      text(String(item.qty), colX[3] - cols[3] / 2, y + 5.5, 3.3, COL.navy, false, true, 'center');
-      text(ltr(formatMoney(itemTotal, money)), colX[4] - cols[4] / 2, y + 5.5, 3.3, COL.navy, false, true, 'center');
+      text(ltr(formatMoney(item.unitPrice, money)), colX[2] - cols[2] / 2, y + 5.5, 3.3, INK, false, true, 'center');
+      text(String(item.qty), colX[3] - cols[3] / 2, y + 5.5, 3.3, INK, false, true, 'center');
+      text(ltr(formatMoney(itemTotal, money)), colX[4] - cols[4] / 2, y + 5.5, 3.3, INK, false, true, 'center');
       if (style.ruled) {
         stroke(left, y, contentW, height, COL.line);
         for (let i = 1; i < cols.length; i++) line(colX[i], y, colX[i], y + height);
@@ -345,7 +359,7 @@ function sheetLayout(inv, set, paper) {
     const totalsTop = y;
     const totalsLeft = left;
     const totalsRight = left + totalsW;
-    if (style.ruled) stroke(totalsLeft, totalsTop, totalsW, totalRowH * rows.length, COL.navy, 0.3, 1);
+    if (style.ruled) stroke(totalsLeft, totalsTop, totalsW, totalRowH * rows.length, INK, 0.3, 1);
     rows.forEach(([label, value, last], i) => {
       const rowTop = totalsTop + i * totalRowH;
       const highlight = last && style.paidRows;
@@ -357,7 +371,7 @@ function sheetLayout(inv, set, paper) {
       } else if (i > 0) {
         line(totalsLeft, rowTop, totalsRight, rowTop);
       }
-      const color = highlight ? COL.white : COL.navy;
+      const color = highlight ? COL.white : INK;
       text(label, totalsRight - 2, rowTop + 4.8, 3.2, color, true, false, 'right');
       text(value, totalsLeft + 2, rowTop + 4.8, 3.5, color, last, true, 'left');
     });
@@ -374,12 +388,12 @@ function sheetLayout(inv, set, paper) {
     if (style.signature) {
       y = Math.max(y + 14, 246);
       line(left + 15, y, left + 95, y, COL.muted, 0.3);
-      text('التوقيع', left + 55, y - 2, 3.2, COL.navy, true, false, 'center');
+      text('التوقيع', left + 55, y - 2, 3.2, INK, true, false, 'center');
       y += 8;
     }
     if (style.terms && String(set.termsText || '').trim()) {
       y += 4;
-      text('شروط الفاتورة', 105, y, 3.2, COL.navy, true, false, 'center');
+      text('شروط الفاتورة', 105, y, 3.2, INK, true, false, 'center');
       y += 4.6;
       wrapText(set.termsText, 3, false, false, 150).forEach((l) => {
         text(l, 105, y, 3, COL.muted, false, false, 'center');
@@ -425,7 +439,7 @@ function sheetLayout(inv, set, paper) {
 
     const business = String(set.businessName || '').trim() || type.title;
     wrapText(business, 3.9, true, false, contentW).forEach((l) => {
-      text(l, left + contentW / 2, y + 3, 3.9, COL.navy, true, false, 'center');
+      text(l, left + contentW / 2, y + 3, 3.9, INK, true, false, 'center');
       y += 4.6;
     });
     if (style.address) {
@@ -450,14 +464,14 @@ function sheetLayout(inv, set, paper) {
         ['المبلغ المستحق', moneyLtr(total)],
       ];
       const h = 5.6;
-      stroke(left, y, contentW, h * 3, COL.navy, 0.25, 0.8);
+      stroke(left, y, contentW, h * 3, INK, 0.25, 0.8);
       rows.forEach(([label, value], i) => {
         const rowTop = y + i * h;
         fill(right - 26, rowTop, 26, h, COL.tint);
         if (i > 0) line(left, rowTop, right, rowTop);
         line(right - 26, rowTop, right - 26, rowTop + h);
-        text(label, right - 1.5, rowTop + 3.7, 2.5, COL.navy, true, false, 'right');
-        text(value, right - 27.5, rowTop + 3.7, 2.7, COL.navy, false, true, 'right');
+        text(label, right - 1.5, rowTop + 3.7, 2.5, INK, true, false, 'right');
+        text(value, right - 27.5, rowTop + 3.7, 2.7, INK, false, true, 'right');
       });
       y += h * 3 + 3;
     }
@@ -467,7 +481,7 @@ function sheetLayout(inv, set, paper) {
     if (customerName || customerPhone) {
       text('إلى', right, y + 2.6, 2.4, COL.muted, false, false, 'right');
       y += 4;
-      text(customerName || 'بلا زبون', right, y + 2.8, 3.2, COL.navy, true, false, 'right');
+      text(customerName || 'بلا زبون', right, y + 2.8, 3.2, INK, true, false, 'right');
       y += 4.4;
       if (customerPhone) {
         text(ltr(customerPhone), right, y + 2.6, 2.6, COL.muted, false, true, 'right');
@@ -480,7 +494,7 @@ function sheetLayout(inv, set, paper) {
     (inv.items || []).forEach((item) => {
       const itemTotal = Number(item.qty || 0) * Number(item.unitPrice || 0);
       wrapText(item.name || '', 3, true, false, contentW).forEach((l) => {
-        text(l, right, y + 2.9, 3, COL.navy, true, false, 'right');
+        text(l, right, y + 2.9, 3, INK, true, false, 'right');
         y += 4;
       });
       if (String(item.desc || '').trim()) {
@@ -490,7 +504,7 @@ function sheetLayout(inv, set, paper) {
         });
       }
       text(String(item.qty) + ' × ' + formatMoney(item.unitPrice, money), right, y + 2.7, 2.6, COL.muted, false, true, 'right');
-      text(formatMoney(itemTotal, money), left, y + 2.9, 3, COL.navy, true, true, 'left');
+      text(formatMoney(itemTotal, money), left, y + 2.9, 3, INK, true, true, 'left');
       y += 4;
       line(left, y, right, y, COL.line, 0.25);
       y += 2.4;
@@ -499,7 +513,7 @@ function sheetLayout(inv, set, paper) {
     const rows = totalsRows();
     const rowH = 5.2;
     const totalsTop = y;
-    if (style.ruled) stroke(left, totalsTop, contentW, rowH * rows.length, COL.navy, 0.25, 0.8);
+    if (style.ruled) stroke(left, totalsTop, contentW, rowH * rows.length, INK, 0.25, 0.8);
     rows.forEach(([label, value, last], i) => {
       const rowTop = totalsTop + i * rowH;
       const highlight = last && style.paidRows;
@@ -507,7 +521,7 @@ function sheetLayout(inv, set, paper) {
       if (style.ruled && !highlight) fill(right - 26, rowTop, 26, rowH, COL.tint);
       if (i > 0) line(left, rowTop, right, rowTop);
       if (style.ruled) line(right - 26, rowTop, right - 26, rowTop + rowH);
-      const color = highlight ? COL.white : COL.navy;
+      const color = highlight ? COL.white : INK;
       text(label, right - 1.5, rowTop + 3.5, 2.6, color, true, false, 'right');
       text(value, left + 1.5, rowTop + 3.5, 2.8, color, last, true, 'left');
     });
@@ -523,7 +537,7 @@ function sheetLayout(inv, set, paper) {
     if (style.signature) {
       y += 6;
       line(left + 8, y, right - 8, y, COL.muted, 0.25);
-      text('التوقيع', left + contentW / 2, y - 1.6, 2.5, COL.navy, true, false, 'center');
+      text('التوقيع', left + contentW / 2, y - 1.6, 2.5, INK, true, false, 'center');
       y += 4.5;
     }
     if (style.terms && String(set.termsText || '').trim()) {
