@@ -363,7 +363,16 @@ class Store(private val dir: File) {
     fun backupFiles(): Map<String, String> {
         val out = LinkedHashMap<String, String>()
         for (name in BackupLogic.FILES) {
-            val text = readText(File(dir, name)) ?: readText(File(dir, name + ".bak"))
+            val file = File(dir, name)
+            val back = File(dir, name + ".bak")
+            // A file that cannot be read is not what a copy should carry: the last whole version
+            // beside it is, because that is the one a restore can actually put back. When neither
+            // reads, the file stays out of the copy instead of poisoning every other file in it.
+            val text = when {
+                parses(file) -> readText(file)
+                parses(back) -> readText(back)
+                else -> null
+            }
             if (text != null) out[name] = text
         }
         return out
@@ -387,31 +396,23 @@ class Store(private val dir: File) {
             val root = rootOf(text) ?: return false
             if (formatOf(root) > FORMAT) return false
         }
-        val staged = LinkedHashMap<File, File>()   // temp file -> the file it will become
-        val setAside = LinkedHashMap<File, File>() // the file now -> where its previous content waits
-        val hadBefore = LinkedHashMap<File, Boolean>()
+        val replaced = LinkedHashMap<File, ByteArray?>()  // the file -> what it held before, null if it did not exist
         try {
             for ((name, text) in wanted) {
                 val target = File(dir, name)
+                val before = if (target.exists()) target.readBytes() else null
                 val temp = File(dir, name + ".restore.tmp")
                 writeBytes(temp, text.toByteArray(Charsets.UTF_8))
-                staged[temp] = target
-                setAside[target] = File(dir, name + ".restore.old")
-                hadBefore[target] = target.exists()
-            }
-            for ((target, keep) in setAside) {
-                keep.delete()
-                if (target.exists()) {
-                    // The same promise a normal save makes: the file being replaced stays as `.bak`.
-                    if (parses(target)) writeBytes(File(dir, target.name + ".bak"), target.readBytes())
-                    if (!target.renameTo(keep)) error("the current file could not be set aside")
+                // The file being replaced stays as its `.bak`, the same promise a normal save makes,
+                // and only when it reads: a damaged file must not overwrite the last good copy.
+                if (before != null && rootOf(String(before, Charsets.UTF_8)) != null) {
+                    writeBytes(File(dir, name + ".bak"), before)
                 }
-            }
-            for ((temp, target) in staged) {
+                // Renaming over the file is one step, so there is no moment when the ledger is
+                // missing and a phone that dies here still finds a whole file in the morning.
                 if (!temp.renameTo(target)) error("the copy could not be put in place")
+                replaced[target] = before
             }
-            setAside.values.forEach { it.delete() }
-            staged.keys.forEach { it.delete() }
             // These files are whole now, whatever they were before: a damaged or newer file is
             // replaced by the copy the salesman looked at and chose.
             wanted.keys.forEach { name ->
@@ -420,15 +421,14 @@ class Store(private val dir: File) {
             }
             return true
         } catch (t: Throwable) {
-            for ((target, keep) in setAside) {
-                if (keep.exists()) {
-                    target.delete()
-                    keep.renameTo(target)
-                } else if (hadBefore[target] == false) {
-                    target.delete()
+            // Put back what was there, file by file, so a restore that stopped half way leaves the
+            // phone holding the day it started with and not half of two days.
+            for ((target, before) in replaced) {
+                runCatching {
+                    if (before == null) target.delete() else writeBytes(target, before)
                 }
             }
-            staged.keys.forEach { it.delete() }
+            wanted.keys.forEach { name -> File(dir, name + ".restore.tmp").delete() }
             return false
         }
     }
