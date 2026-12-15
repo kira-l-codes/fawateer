@@ -28,6 +28,9 @@ import lb.kiral.fatura.DocType
 import lb.kiral.fatura.Invoice
 import lb.kiral.fatura.LineItem
 import lb.kiral.fatura.PaperSize
+import lb.kiral.fatura.data.BackupNotify
+import lb.kiral.fatura.data.BackupScheduler
+import lb.kiral.fatura.data.DrivePrefs
 import lb.kiral.fatura.data.Settings
 import lb.kiral.fatura.data.Store
 import lb.kiral.fatura.pdf.PdfActions
@@ -39,14 +42,26 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Screen { BUILDER, PREVIEW, CUSTOMERS, INVOICES, SETTINGS, PRODUCTS }
+private enum class Screen { BUILDER, PREVIEW, CUSTOMERS, INVOICES, SETTINGS, BACKUP, PRODUCTS }
 
 @Composable
-fun FaturaApp(store: Store, filesDir: File) {
+fun FaturaApp(store: Store, filesDir: File, openBackupTick: Int = 0) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
 
     var screen by remember { mutableStateOf(Screen.BUILDER) }
+    // A tap on the backup notice opens the backup section, not the builder. The tick changes on
+    // every such tap, so a second one while the app is already open lands there too.
+    LaunchedEffect(openBackupTick) {
+        if (openBackupTick > 0) screen = Screen.BACKUP
+    }
+    // The daily copy keeps its own schedule: armed again at every launch in case the phone cleared it.
+    LaunchedEffect(Unit) {
+        if (DrivePrefs.connected(context)) {
+            BackupScheduler.enable(context)
+            BackupNotify.ensureChannel(context)
+        }
+    }
     // The clips are loaded once, off the tap path, and the switch follows the settings.
     LaunchedEffect(Unit) { Sounds.load(context) }
     var settings by remember { mutableStateOf(store.loadSettings()) }
@@ -342,8 +357,9 @@ fun FaturaApp(store: Store, filesDir: File) {
     }
 
     // Back from a root destination returns to the invoices list; only the list lets back leave the app.
+    // The backup section is one step inside settings, so back goes there.
     BackHandler(enabled = screen != Screen.INVOICES) {
-        screen = Screen.INVOICES
+        screen = if (screen == Screen.BACKUP) Screen.SETTINGS else Screen.INVOICES
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -571,7 +587,26 @@ fun FaturaApp(store: Store, filesDir: File) {
                 if (written) notes = updated
             },
             onPickLogo = { logoPicker.launch("image/*") },
+            onOpenBackup = { screen = Screen.BACKUP },
             onBack = { screen = Screen.BUILDER }
+        )
+
+        // Its own screen, reached from one row in settings; nothing else in the app knows it exists.
+        Screen.BACKUP -> BackupScreen(
+            store = store,
+            onBack = { screen = Screen.SETTINGS },
+            onRestored = {
+                // What the copy put back is now what every screen reads.
+                settings = store.loadSettings()
+                paper = settings.paper
+                invoices = store.loadInvoices()
+                customers = store.loadCustomers()
+                products = store.loadProducts()
+                notes = store.loadNotes()
+                drafts = store.loadDrafts()
+                draftId = ""
+                draft = emptyInvoice(settings)
+            }
         )
     }
     }
