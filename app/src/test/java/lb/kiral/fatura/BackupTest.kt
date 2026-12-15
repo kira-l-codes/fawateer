@@ -178,6 +178,22 @@ class BackupTest {
     }
 
     @Test
+    fun aCopyCarriesTheLastWholeVersionOfADamagedFileAndNeverTheDamagedText() {
+        val (store, dir) = store()
+        store.saveCustomer(Customer("سامر", "70123456"))
+        val whole = File(dir, "customers.json").readText()
+        // The file on disk stops reading; its .bak still holds the last whole version.
+        File(dir, "customers.json.bak").writeText(whole)
+        File(dir, "customers.json").writeText("{ هذا ليس ملفاً ")
+        assertEquals(whole, store.backupFiles()["customers.json"])
+
+        // With no whole version beside it, the file stays out of the copy rather than making the
+        // whole copy un-restorable.
+        File(dir, "customers.json.bak").delete()
+        assertNull(store.backupFiles()["customers.json"])
+    }
+
+    @Test
     fun theFilesACopyCarriesComeBackExactlyAsTheyAre() {
         val (store, dir) = store()
         store.saveCustomer(Customer("سامر", "70123456"))
