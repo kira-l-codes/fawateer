@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2
+
+- The pinch and the drag are smooth. The page used to be drawn again at twice the width in the middle
+  of the gesture, which cost a frame and was felt as a stutter; it is drawn sharp once the fingers have
+  been still for a moment instead, and nothing recomposes while the page is moving.
+
 ## 0.7.1
 
 - The page in the preview moves under the finger: pinch to zoom up to five times, drag to pan, and a

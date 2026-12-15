@@ -13,11 +13,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +41,8 @@ import androidx.core.content.res.ResourcesCompat
 import lb.kiral.fatura.R
 import lb.kiral.fatura.pdf.SheetOpsPainter
 import lb.kiral.fatura.pdf.SheetRenderer
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.min
 
 /** How far the page can be pinched. Past this it is stretched pixels, not a bigger read. */
@@ -47,6 +50,9 @@ private const val MAX_ZOOM = 5f
 
 /** The zoom at which the page asks for a second, sharper drawing instead of the fitted one. */
 private const val SHARP_FROM = 1.6f
+
+/** How long the fingers have to be still before the sharper drawing is made. */
+private const val SHARPEN_AFTER_MS = 160L
 
 /**
  * The room the sheet is shown in. The page is fitted to it as before, and then the finger owns it:
@@ -75,10 +81,20 @@ fun SheetStage(
         // only when it is taller than the room it has.
         val fit = if (sheetH > 0f && sheetH > viewH) viewH / sheetH else 1f
 
-        // A zoomed page drawn from the fitted bitmap is the same pixels stretched, so once it is
-        // big enough ask for a drawing at twice the width. It is read through a derived value so the
-        // page is redrawn when it crosses that line, not on every frame of the pinch.
-        val renderScale by remember(resetKey) { derivedStateOf { if (zoom >= SHARP_FROM) 2f else 1f } }
+        // A zoomed page drawn from the fitted bitmap is the same pixels stretched, so past a point it
+        // is drawn again at twice the width. That redraw is not free: it lays out and paints a bitmap
+        // several megapixels wide. Done in the middle of a pinch it costs a frame, and the pinch is
+        // felt as a stutter, so it now waits until the fingers have been still for a moment and then
+        // sharpens once. While the pinch is moving, nothing recomposes: only the layer's scale and
+        // offset change, which the GPU handles on its own.
+        var sharp by remember(resetKey) { mutableStateOf(false) }
+        LaunchedEffect(resetKey) {
+            snapshotFlow { zoom }.collectLatest { at ->
+                delay(SHARPEN_AFTER_MS)
+                sharp = at >= SHARP_FROM
+            }
+        }
+        val renderScale = if (sharp) 2f else 1f
 
         /** The furthest the page may be moved at this zoom, so no part of it leaves the room. */
         fun clamped(candidate: Offset, atZoom: Float): Offset {
