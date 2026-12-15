@@ -9,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -62,15 +60,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -109,6 +103,7 @@ fun PreviewScreen(
     settings: Settings,
     paper: PaperSize,
     onPaperChange: (PaperSize) -> Unit,
+    onTypeChange: (DocType) -> Unit,
     onShare: () -> Unit,
     onPrint: () -> Unit,
     onSavePdf: () -> Unit,
@@ -140,46 +135,23 @@ fun PreviewScreen(
     Box(modifier = Modifier.fillMaxSize().background(Paper)) {
         Column(modifier = Modifier.fillMaxSize()) {
             FaturaTopBar(title = previewTitle(invoice.type), onBack = onBack)
-            // Which of the three documents this sheet is, the same three the builder switches between.
-            DocTypeChips(selected = invoice.type)
+            // Which of the three documents this sheet is. They are the same three the builder
+            // switches between, and they switch here too: a row of chips that looks like a switch
+            // and does nothing is a lie to whoever taps it.
+            DocTypeChips(selected = invoice.type, onSelect = onTypeChange)
 
-            // The whole page has to be visible above the buttons: a preview you have to scroll to see
-            // the total is not a preview. The sheet is laid out at full width and scaled down only
-            // when it is taller than the room it has.
-            BoxWithConstraints(
+            // The page fits the room it has, and then the finger owns it: pinch to zoom, drag to
+            // move. The buttons below stay outside the gesture area, so a zoomed page never swallows
+            // a tap meant for share, save or print.
+            SheetStage(
+                resetKey = paper to invoice.type,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(horizontal = Dimens.gutter, vertical = 12.dp)
-            ) {
-                val room = constraints.maxHeight.toFloat()
-                var sheet by remember { mutableStateOf(0f) }
-                val fit = if (sheet > 0 && sheet > room) room / sheet else 1f
-                // A plain column places its child at the top-left corner, so the sheet starts where
-                // the page starts. A Box centred the overflowing child and the header fell outside
-                // the clip. The scale is taken about that same top-left corner, so the top of the
-                // page never moves and only the height shrinks.
-                Column(modifier = Modifier.fillMaxSize().clipToBounds()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            // Measured without the box's height limit, so the factor is the sheet's real
-                            // height against the room it has. Inside the limit it would always report
-                            // the room and the factor would always come out 1.
-                            // Top, not the default centre: a centred child that is taller than the
-                            // box is shifted up, which is what cut the header off the sheet.
-                            .wrapContentHeight(align = Alignment.Top, unbounded = true)
-                            .onSizeChanged { sheet = it.height.toFloat() }
-                            .graphicsLayer {
-                                scaleX = fit
-                                scaleY = fit
-                                transformOrigin = TransformOrigin(0f, 0f)
-                            }
-                    ) {
-                        InvoicePage(invoice = invoice, settings = settings, paper = paper)
-                        SerratedEdge(color = Surface)
-                    }
-                }
+            ) { renderScale ->
+                InvoicePage(invoice = invoice, settings = settings, paper = paper, renderScale = renderScale)
+                SerratedEdge(color = Surface)
             }
 
             Column(modifier = Modifier.fillMaxWidth().background(Surface)) {
@@ -250,13 +222,14 @@ fun PreviewScreen(
 }
 
 @Composable
-private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize) {
+private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize, renderScale: Float) {
     // Drawn by the same renderer that writes the PDF: one drawing, so the preview and the printed
     // page cannot show different things.
     SheetPreview(
         invoice = invoice,
         settings = settings,
         paper = paper,
+        pixelScale = renderScale,
         modifier = Modifier
             .fillMaxWidth(if (paper == PaperSize.RECEIPT_80) 0.86f else 1f)
             .clip(RoundedCornerShape(Dimens.cardRadius))
@@ -264,7 +237,7 @@ private fun InvoicePage(invoice: Invoice, settings: Settings, paper: PaperSize) 
 }
 
 @Composable
-private fun DocTypeChips(selected: DocType) {
+private fun DocTypeChips(selected: DocType, onSelect: (DocType) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.gutter, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
@@ -276,6 +249,7 @@ private fun DocTypeChips(selected: DocType) {
                     .clip(RoundedCornerShape(Dimens.chipRadius))
                     .background(if (on) Orange else Surface)
                     .border(1.dp, if (on) Orange else Line, RoundedCornerShape(Dimens.chipRadius))
+                    .clickable { if (!on) onSelect(type) }
                     .padding(horizontal = 14.dp, vertical = 7.dp)
             ) {
                 Text(type.title, style = FaturaType.labelLg, color = if (on) Surface else Navy)
