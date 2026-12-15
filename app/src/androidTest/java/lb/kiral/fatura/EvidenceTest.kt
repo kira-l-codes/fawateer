@@ -365,6 +365,24 @@ class EvidenceTest {
             }
         }
 
+        // The backup section: the one row at the bottom of settings, and the screen behind it.
+        // Nothing is linked in this run, so the screen captured is the one that asks for the link.
+        step("7c-settings-backup-row", "النسخ الاحتياطي والاسترجاع") {
+            runCatching {
+                rule.onAllNodesWithText("النسخ الاحتياطي والاسترجاع").onFirst().performScrollTo()
+            }
+            Thread.sleep(700)
+        }
+
+        step("7d-backup-before-link", "ربط Google Drive") {
+            tap("النسخ الاحتياطي والاسترجاع")
+            Thread.sleep(1400)
+        }
+
+        // Back to settings, so the captures that follow start where they always did.
+        runCatching { tapDesc("رجوع") }
+        Thread.sleep(900)
+
         File(evidenceDir(), "log.txt").writeText(
             problems.joinToString("\n").ifBlank { "all steps ran" } + "\nfiles: " +
                 evidenceDir().list()?.sorted()?.joinToString(", ")

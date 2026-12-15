@@ -35,6 +35,8 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FileDownload
@@ -74,8 +76,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import lb.kiral.fatura.BuildConfig
@@ -857,6 +862,7 @@ fun SettingsScreen(
     onSettings: (Settings) -> Unit,
     onNotes: (List<String>) -> Unit,
     onPickLogo: () -> Unit,
+    onOpenBackup: () -> Unit,
     onBack: () -> Unit
 ) {
     var newNote by remember { mutableStateOf("") }
@@ -1098,6 +1104,54 @@ fun SettingsScreen(
                         )
                         Text("v" + BuildConfig.VERSION_NAME, style = FaturaType.monoSm)
                     }
+                }
+                Spacer(Modifier.height(Dimens.cardGap))
+
+                // The backup keeps to itself: one label, one row, and its own screen behind it, so
+                // nothing else in the app grows a control.
+                Text(
+                    "النسخ الاحتياطي",
+                    style = FaturaType.labelLg,
+                    color = Muted,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    textAlign = TextAlign.Right
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.rowHeight)
+                        .background(Surface, RoundedCornerShape(Dimens.cardRadius))
+                        .border(1.dp, Line, RoundedCornerShape(Dimens.cardRadius))
+                        .clickable { onOpenBackup() }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Outlined.Cloud, contentDescription = null, tint = Navy, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "النسخ الاحتياطي والاسترجاع",
+                            style = FaturaType.titleMd,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Right
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            buildAnnotatedString {
+                                append("نسخة يومية على Google Drive الخاص بك، آخر ")
+                                withStyle(SpanStyle(fontFamily = FaturaType.monoSm.fontFamily, fontWeight = FaturaType.monoSm.fontWeight)) {
+                                    append("7")
+                                }
+                                append(" نسخ")
+                            },
+                            style = FaturaType.bodyMd,
+                            color = Muted,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Right
+                        )
+                    }
+                    Icon(Icons.Outlined.ChevronLeft, contentDescription = null, tint = Muted, modifier = Modifier.size(22.dp))
                 }
                 Spacer(Modifier.height(24.dp))
             }

@@ -353,6 +353,86 @@ class Store(private val dir: File) {
     /** The next number for a document type, so invoices, quotes and receipts never share a sequence. */
     fun nextNumber(type: DocType, settings: Settings): Int = settings.nextNumbers[type] ?: 1
 
+    // ------------------------------------------------------------------ backup
+
+    /**
+     * Every data file's text as it is on the disk, or its `.bak` when the file itself cannot be read.
+     * The text goes into the copy untouched, so a copy carries any field this version does not know
+     * about instead of dropping it on the way out.
+     */
+    fun backupFiles(): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        for (name in BackupLogic.FILES) {
+            val file = File(dir, name)
+            val back = File(dir, name + ".bak")
+            // A file that cannot be read is not what a copy should carry: the last whole version
+            // beside it is, because that is the one a restore can actually put back. When neither
+            // reads, the file stays out of the copy instead of poisoning every other file in it.
+            val text = when {
+                parses(file) -> readText(file)
+                parses(back) -> readText(back)
+                else -> null
+            }
+            if (text != null) out[name] = text
+        }
+        return out
+    }
+
+    /**
+     * Puts a copy back: every file in it, or none of them.
+     *
+     * The copy is checked whole before anything is touched — every file in it has to be readable
+     * JSON, and none of them may come from a newer app — because a restore that stops half way is a
+     * phone holding half of one day's invoices and half of another's.
+     *
+     * The files on the phone now are set aside first, so a failure at any point can be undone, and
+     * the file being replaced is kept as its `.bak` the same way a normal save keeps it. On success
+     * the copies being replaced are dropped, which is the point of a restore.
+     */
+    fun restoreFiles(files: Map<String, String>): Boolean {
+        val wanted = files.filterKeys { it in BackupLogic.FILES }
+        if (wanted.isEmpty()) return false
+        for ((_, text) in wanted) {
+            val root = rootOf(text) ?: return false
+            if (formatOf(root) > FORMAT) return false
+        }
+        val replaced = LinkedHashMap<File, ByteArray?>()  // the file -> what it held before, null if it did not exist
+        try {
+            for ((name, text) in wanted) {
+                val target = File(dir, name)
+                val before = if (target.exists()) target.readBytes() else null
+                val temp = File(dir, name + ".restore.tmp")
+                writeBytes(temp, text.toByteArray(Charsets.UTF_8))
+                // The file being replaced stays as its `.bak`, the same promise a normal save makes,
+                // and only when it reads: a damaged file must not overwrite the last good copy.
+                if (before != null && rootOf(String(before, Charsets.UTF_8)) != null) {
+                    writeBytes(File(dir, name + ".bak"), before)
+                }
+                // Renaming over the file is one step, so there is no moment when the ledger is
+                // missing and a phone that dies here still finds a whole file in the morning.
+                if (!temp.renameTo(target)) error("the copy could not be put in place")
+                replaced[target] = before
+            }
+            // These files are whole now, whatever they were before: a damaged or newer file is
+            // replaced by the copy the salesman looked at and chose.
+            wanted.keys.forEach { name ->
+                damaged.remove(name)
+                newer.remove(name)
+            }
+            return true
+        } catch (t: Throwable) {
+            // Put back what was there, file by file, so a restore that stopped half way leaves the
+            // phone holding the day it started with and not half of two days.
+            for ((target, before) in replaced) {
+                runCatching {
+                    if (before == null) target.delete() else writeBytes(target, before)
+                }
+            }
+            wanted.keys.forEach { name -> File(dir, name + ".restore.tmp").delete() }
+            return false
+        }
+    }
+
     // ------------------------------------------------------------------ plumbing
 
     private fun readText(file: File): String? =

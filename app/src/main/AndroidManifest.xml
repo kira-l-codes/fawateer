@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- One quiet notice after a backup copy, and one when a copy fails. Android 13+ asks the user first. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Only for phones older than Android 10, where Downloads is written directly. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <!-- The app updates itself: it downloads its own release APK and hands it to the system installer. -->
