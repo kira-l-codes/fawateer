@@ -397,6 +397,14 @@ fun FaturaApp(store: Store, filesDir: File, openBackupTick: Int = 0) {
                     paper = chosen
                     persistSettings(settings.copy(paper = chosen))
                 },
+                // The same rule as the builder's own switch: the new type brings that type's next
+                // number with it, so a quote does not print an invoice number. The draft is updated
+                // too, because the preview is showing the invoice being written, not a copy of it.
+                onTypeChange = { type ->
+                    val changed = invoice.copy(type = type, number = settings.nextNumbers[type] ?: 1)
+                    previewing = changed
+                    draft = changed
+                },
                 onShare = {
                     val file = PdfActions.write(context, invoice, settings, paper)
                     PdfActions.share(context, file)

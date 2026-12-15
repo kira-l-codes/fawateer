@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.1
+
+- The page in the preview moves under the finger: pinch to zoom up to five times, drag to pan, and a
+  double tap goes back to the fit or in to where it was tapped. It works at A4 and at 80mm, and the page
+  is drawn again at twice the width once it is zoomed, so the text stays sharp instead of stretched.
+- The three chips at the top of the preview (فاتورة, عرض سعر, إيصال استلام) now switch the document being
+  previewed, with that type's number, instead of only showing which one it was.
+
+## 0.7.0
+
+- Google Drive backup: link an account and the app keeps a daily copy of every data file in it, the last 7
+  copies, with a notice after each copy and one when it fails, and a restore sheet that shows what is in
+  the copy and takes a safety copy before touching anything.
+- Restoring is all or nothing, and a damaged file is copied from its `.bak` rather than from its damaged text.
+
 ## 0.6.12
 
 - A long item name wraps to a second line inside الصنف instead of being cut at the column edge, with an

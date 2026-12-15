@@ -5,7 +5,10 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -133,6 +136,32 @@ class EvidenceTest {
 
     private fun onScreen(text: String): Boolean =
         runCatching { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
+
+    /**
+     * Two fingers on the page itself: apart to zoom in, together to go back to the fit. The
+     * coordinates stay on one horizontal line through the middle of the page, so the gesture never
+     * leaves the window on a small screen.
+     */
+    private fun pinchSheet(apart: Boolean) {
+        val page = rule.onAllNodes(hasContentDescription("ورقة", substring = true)).onFirst()
+        page.performTouchInput {
+            val middle = center
+            val near = 60f
+            val far = 200f
+            if (apart) {
+                pinch(
+                    start0 = middle - Offset(near, 0f), end0 = middle - Offset(far, 0f),
+                    start1 = middle + Offset(near, 0f), end1 = middle + Offset(far, 0f)
+                )
+            } else {
+                pinch(
+                    start0 = middle - Offset(far, 0f), end0 = middle - Offset(near, 0f),
+                    start1 = middle + Offset(far, 0f), end1 = middle + Offset(near, 0f)
+                )
+            }
+        }
+        rule.waitForIdle()
+    }
 
     @Test
     fun captureEveryScreenAndBothPdfSizes() {
@@ -292,6 +321,39 @@ class EvidenceTest {
         step("5-preview-80mm", "مشاركة PDF") {
             tap("80mm")
             Thread.sleep(800)
+        }
+
+        // The page is not fixed any more: a pinch makes it bigger and the capture has to show that
+        // the sheet, not the screen, is what got bigger.
+        step("5b-preview-a4-zoomed", "مشاركة PDF") {
+            tap("A4")
+            Thread.sleep(700)
+            pinchSheet(apart = true)
+            Thread.sleep(900)
+        }
+
+        step("5c-preview-80mm-zoomed", "مشاركة PDF") {
+            pinchSheet(apart = false)
+            Thread.sleep(600)
+            tap("80mm")
+            Thread.sleep(700)
+            pinchSheet(apart = true)
+            Thread.sleep(900)
+        }
+
+        // The three chips at the top are switches: the sheet has to follow the one that is tapped.
+        step("5d-preview-quote", "معاينة عرض سعر") {
+            pinchSheet(apart = false)
+            Thread.sleep(500)
+            tap("A4")
+            Thread.sleep(500)
+            tap("عرض سعر")
+            Thread.sleep(900)
+        }
+
+        step("5e-preview-back-to-invoice", "مشاركة PDF") {
+            tap("فاتورة")
+            Thread.sleep(900)
         }
 
         step("6-saved-downloads", "تم حفظ الملف في التنزيلات") {
