@@ -353,6 +353,86 @@ class Store(private val dir: File) {
     /** The next number for a document type, so invoices, quotes and receipts never share a sequence. */
     fun nextNumber(type: DocType, settings: Settings): Int = settings.nextNumbers[type] ?: 1
 
+    // ------------------------------------------------------------------ backup
+
+    /**
+     * Every data file's text as it is on the disk, or its `.bak` when the file itself cannot be read.
+     * The text goes into the copy untouched, so a copy carries any field this version does not know
+     * about instead of dropping it on the way out.
+     */
+    fun backupFiles(): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        for (name in BackupLogic.FILES) {
+            val text = readText(File(dir, name)) ?: readText(File(dir, name + ".bak"))
+            if (text != null) out[name] = text
+        }
+        return out
+    }
+
+    /**
+     * Puts a copy back: every file in it, or none of them.
+     *
+     * The copy is checked whole before anything is touched — every file in it has to be readable
+     * JSON, and none of them may come from a newer app — because a restore that stops half way is a
+     * phone holding half of one day's invoices and half of another's.
+     *
+     * The files on the phone now are set aside first, so a failure at any point can be undone, and
+     * the file being replaced is kept as its `.bak` the same way a normal save keeps it. On success
+     * the copies being replaced are dropped, which is the point of a restore.
+     */
+    fun restoreFiles(files: Map<String, String>): Boolean {
+        val wanted = files.filterKeys { it in BackupLogic.FILES }
+        if (wanted.isEmpty()) return false
+        for ((_, text) in wanted) {
+            val root = rootOf(text) ?: return false
+            if (formatOf(root) > FORMAT) return false
+        }
+        val staged = LinkedHashMap<File, File>()   // temp file -> the file it will become
+        val setAside = LinkedHashMap<File, File>() // the file now -> where its previous content waits
+        val hadBefore = LinkedHashMap<File, Boolean>()
+        try {
+            for ((name, text) in wanted) {
+                val target = File(dir, name)
+                val temp = File(dir, name + ".restore.tmp")
+                writeBytes(temp, text.toByteArray(Charsets.UTF_8))
+                staged[temp] = target
+                setAside[target] = File(dir, name + ".restore.old")
+                hadBefore[target] = target.exists()
+            }
+            for ((target, keep) in setAside) {
+                keep.delete()
+                if (target.exists()) {
+                    // The same promise a normal save makes: the file being replaced stays as `.bak`.
+                    if (parses(target)) writeBytes(File(dir, target.name + ".bak"), target.readBytes())
+                    if (!target.renameTo(keep)) error("the current file could not be set aside")
+                }
+            }
+            for ((temp, target) in staged) {
+                if (!temp.renameTo(target)) error("the copy could not be put in place")
+            }
+            setAside.values.forEach { it.delete() }
+            staged.keys.forEach { it.delete() }
+            // These files are whole now, whatever they were before: a damaged or newer file is
+            // replaced by the copy the salesman looked at and chose.
+            wanted.keys.forEach { name ->
+                damaged.remove(name)
+                newer.remove(name)
+            }
+            return true
+        } catch (t: Throwable) {
+            for ((target, keep) in setAside) {
+                if (keep.exists()) {
+                    target.delete()
+                    keep.renameTo(target)
+                } else if (hadBefore[target] == false) {
+                    target.delete()
+                }
+            }
+            staged.keys.forEach { it.delete() }
+            return false
+        }
+    }
+
     // ------------------------------------------------------------------ plumbing
 
     private fun readText(file: File): String? =
