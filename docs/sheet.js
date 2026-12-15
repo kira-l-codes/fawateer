@@ -90,6 +90,19 @@ function fit(value, sizeMm, bold, mono, maxMm) {
   return cut + '…';
 }
 
+/**
+ * The words of a cell, wrapped to the width it has and capped: the last line kept is cut with an
+ * ellipsis rather than running into the next column. A blank value gives no lines at all, so an
+ * empty description draws nothing. The phone does the same in fitLines.
+ */
+function fitLines(value, sizeMm, bold, mono, maxMm, maxLines) {
+  const lines = wrapText(value, sizeMm, bold, mono, maxMm);
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines - 1);
+  kept.push(fit(lines.slice(maxLines - 1).join(' '), sizeMm, bold, mono, maxMm));
+  return kept;
+}
+
 /** Breaks a phrase into lines that fit maxMm, the way the phone does it. */
 function wrapText(value, sizeMm, bold, mono, maxMm) {
   const words = String(value).split(' ').filter((w) => w.trim() !== '');
@@ -274,7 +287,9 @@ function sheetLayout(inv, set, paper) {
     y = Math.max(boxTop + (style.amountBox ? boxH : 0), billBottom) + 8;
 
     // Items.
-    const cols = [36, 68, 28, 16, 42];
+    // الصنف gets the width its words need and الوصف gives it up: a printed invoice that cuts an
+    // item's name hands the customer a document that names the wrong thing.
+    const cols = [46, 58, 28, 16, 42];
     const headerH = 7.5;
     const rowH = 8.5;
     const colX = [right];
@@ -295,20 +310,31 @@ function sheetLayout(inv, set, paper) {
     }
     y += headerH;
 
+    // One line of text in a cell, and the room a row needs when it holds two of them. A row of
+    // single lines is exactly the height it always was.
+    const cellLineH = 4.4;
     (inv.items || []).forEach((item) => {
       const itemTotal = Number(item.qty || 0) * Number(item.unitPrice || 0);
-      text(fit(item.name || '', 3.4, false, false, cols[0] - 4), colX[0] - 2, y + 5.5, 3.4, COL.navy, false, false, 'right');
-      text(fit(item.desc || '', 3, false, false, cols[1] - 4), colX[1] - 2, y + 5.5, 3, COL.muted, false, false, 'right');
+      const nameLines = fitLines(item.name || '', 3.4, false, false, cols[0] - 4, 2);
+      const descLines = fitLines(item.desc || '', 3, false, false, cols[1] - 4, 2);
+      const lines = Math.max(nameLines.length, descLines.length, 1);
+      const height = Math.max(rowH, 5.5 + (lines - 1) * cellLineH + 3);
+      nameLines.forEach((line, index) => {
+        text(line, colX[0] - 2, y + 5.5 + index * cellLineH, 3.4, COL.navy, false, false, 'right');
+      });
+      descLines.forEach((line, index) => {
+        text(line, colX[1] - 2, y + 5.5 + index * cellLineH, 3, COL.muted, false, false, 'right');
+      });
       text(ltr(formatMoney(item.unitPrice, money)), colX[2] - cols[2] / 2, y + 5.5, 3.3, COL.navy, false, true, 'center');
       text(String(item.qty), colX[3] - cols[3] / 2, y + 5.5, 3.3, COL.navy, false, true, 'center');
       text(ltr(formatMoney(itemTotal, money)), colX[4] - cols[4] / 2, y + 5.5, 3.3, COL.navy, false, true, 'center');
       if (style.ruled) {
-        stroke(left, y, contentW, rowH, COL.line);
-        for (let i = 1; i < cols.length; i++) line(colX[i], y, colX[i], y + rowH);
+        stroke(left, y, contentW, height, COL.line);
+        for (let i = 1; i < cols.length; i++) line(colX[i], y, colX[i], y + height);
       } else {
-        line(left, y + rowH, right, y + rowH);
+        line(left, y + height, right, y + height);
       }
-      y += rowH;
+      y += height;
     });
 
     // Totals, at the left of the page under the last column.

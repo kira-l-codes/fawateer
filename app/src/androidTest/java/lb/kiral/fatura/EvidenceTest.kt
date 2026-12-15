@@ -389,7 +389,9 @@ class EvidenceTest {
         // and no gap, in either the table style or the wrapped one.
         val mixed = invoice.copy(
             items = listOf(
-                LineItem("دهان بلاستيك أبيض 20 لتر", 2, 35.0, "دهان مائي للجدران الداخلية · علبة"),
+                // Deliberately long: the name has to wrap inside its cell instead of being cut, and
+                // the second line has to leave the row readable.
+                LineItem("دهان بلاستيك أبيض 20 لتر مطفي للجدران الداخلية والخارجية", 2, 35.0, "دهان مائي للجدران الداخلية · علبة"),
                 LineItem("رول دهان 25 سم", 1, 4.0),
                 LineItem("فرشاة 4 إنش", 2, 2.5, "قطعة")
             )
