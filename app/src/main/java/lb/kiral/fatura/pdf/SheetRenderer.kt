@@ -66,13 +66,16 @@ class SheetRenderer(
 
     private fun px(mm: Float): Float = mm * scale
 
-    private fun paint(sizeMm: Float, color: Int, bold: Boolean = false, isMono: Boolean = false): Paint =
-        Paint().apply {
+    private fun paint(sizeMm: Float, color: Int, bold: Boolean = false, isMono: Boolean = false): Paint {
+        // The face is chosen out here: inside Paint's own scope `style` is the paint's fill style.
+        val face = if (isMono) mono else faces[SheetFonts.step(style.weight, bold)]
+        return Paint().apply {
             isAntiAlias = true
             textSize = px(sizeMm)
             this.color = color
-            typeface = if (isMono) mono else faces[SheetFonts.step(style.weight, bold)]
+            typeface = face
         }
+    }
 
     private fun text(value: String, xMm: Float, yMm: Float, p: Paint, align: Align = Align.RIGHT) {
         ops.add(

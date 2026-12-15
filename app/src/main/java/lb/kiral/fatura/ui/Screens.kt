@@ -248,24 +248,26 @@ fun PreviewScreen(
                     }
                 }
             }
-            if (customise) {
-                // Tapping the page itself closes the sheet: the page is the thing he wants to look
-                // at, so it is also the way out.
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) { customise = false }
-                )
-                CustomiseSheet(
-                    style = settings.sheet,
-                    onChange = onSheetChange,
-                    onDone = { customise = false },
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
-            }
+        }
+        // The sheet of options is a child of the screen's box, not of the column, so it sits over
+        // the bottom of the screen and covers the buttons instead of pushing them up.
+        if (customise) {
+            // Tapping the page itself closes the sheet: the page is the thing he wants to look at,
+            // so it is also the way out.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { customise = false }
+            )
+            CustomiseSheet(
+                style = settings.sheet,
+                onChange = onSheetChange,
+                onDone = { customise = false },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
 }
