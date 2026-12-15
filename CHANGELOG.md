@@ -1,5 +1,88 @@
 # Changelog
 
+## 0.6.12
+
+- A long item name wraps to a second line inside الصنف instead of being cut at the column edge, with an
+  ellipsis if two lines are still not enough. الصنف takes 46mm and الوصف keeps 58mm; a row grows only when a
+  second line exists, so an ordinary invoice is exactly as tall as before.
+
+## 0.6.11
+
+- A product carries an optional description. Picked into an invoice, the line reads «الوصف · الوحدة»:
+  description first, the unit after it. With no description the unit stands alone; with neither, the line's
+  description stays empty. The catalog row shows the description in muted text under the unit.
+
+## 0.6.10
+
+- An invoice in progress is kept as its own draft and takes a number only when it is saved as a finished
+  document, so two drafts saved in a row are 0005 and 0006 and closing the app loses nothing.
+
+## 0.6.9
+
+- Sounds follow the app's own switch and the phone's silent or vibrate mode. The system touch-sound setting no
+  longer vetoes them, and a row in settings plays the clips.
+- Every data file records the format that wrote it, and a file from a newer version is refused instead of being
+  half read.
+
+## 0.6.8
+
+- The app has an icon of its own: an adaptive bill mark, monochrome on themed icons.
+
+## 0.6.7
+
+- Saves are atomic: the file is written whole, the previous one is kept as `.bak`, and a save that fails says so
+  instead of failing quietly.
+
+## 0.6.6
+
+- The first release that carries the product-sheet fixes and the sounds listed under 0.6.5.
+- The signed build no longer runs out of memory while packaging the APK.
+- A release tag is moved to the commit that was actually built, so an APK and its tag always match.
+
+## 0.6.5
+
+- The product sheet keeps its price and its buttons above the keyboard.
+- Soft sounds on the taps that matter, with a switch in settings.
+- No APK was published for this tag: the signed build failed. Both changes above reached the phone in 0.6.6.
+
+## 0.6.4
+
+- المنتجات: a catalog of what he sells often, each product with name, price, unit and its own currency. Pick a
+  product into a line and the name, price and unit fill it.
+
+## 0.6.3
+
+- The raised centre action sits in the middle of the bottom bar at any width.
+- The web page: the same sheet, painted in the browser. The phone preview, the PDF and the page now come from
+  one list of draw operations.
+
+## 0.6.2
+
+- The first release after the sheet work that produced an APK. 0.6.0 and 0.6.1 failed in the signed build and
+  published nothing.
+
+## 0.6.0
+
+- On A4 the totals sit at the left under the last column, the way the reference invoice prints them.
+- The default terms line no longer repeats the cash-on-delivery footer.
+- CI draws the sheet renders in the same run, so a change to the sheet can be judged from a file.
+
+## 0.5.0
+
+- The PDF is saved into the phone's Downloads, and a saved document is edited in place instead of saved as a copy.
+- Row actions on the saved list, a title band on the sheet, and a save confirmation bar.
+- A quote carries its own number label: رقم العرض.
+- On both papers the details table sits under the shop block, so neither the shop name nor «المبلغ المستحق» is cut.
+- The day is one tap on a calendar.
+
+## 0.4.0
+
+- Customers: the last invoice date on each row, a new customer in a bottom sheet, and deleting one is a long
+  press with a question.
+- The receipt closing line is drawn once, centred, and shrunk to fit the roll.
+- The preview fits above the buttons with the footer line on screen and in the PDF, and no empty logo frame.
+- The sheet is laid out from its top-left corner and scaled about it, so a long invoice stays whole.
+
 ## 0.3.0
 
 - A bottom navigation bar: الفواتير, زبائن, الإعدادات, and a raised centre action that starts a new invoice.
