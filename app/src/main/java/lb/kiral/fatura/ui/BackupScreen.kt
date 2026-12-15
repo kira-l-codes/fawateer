@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -613,21 +614,24 @@ private fun CopyRow(copy: DriveCopy, preview: BackupPreview?, newest: Boolean, o
             }
         }
         Spacer(Modifier.height(4.dp))
-        Text(
-            when {
-                preview == null -> "…"
-                preview.empty -> "فارغة"
-                else -> buildAnnotatedString {
-                    withStyle(SpanStyle(fontFamily = FaturaType.monoSm.fontFamily, fontWeight = FaturaType.monoSm.fontWeight)) {
-                        append(preview.invoices.toString())
-                    }
-                    append(" فاتورة · ")
-                    withStyle(SpanStyle(fontFamily = FaturaType.monoSm.fontFamily, fontWeight = FaturaType.monoSm.fontWeight)) {
-                        append(preview.quotes.toString())
-                    }
-                    append(" عرض سعر")
+        // One AnnotatedString either way: a when that mixes String and AnnotatedString branches
+        // gives an Any, and Text has no overload for that.
+        val counts: AnnotatedString = when {
+            preview == null -> AnnotatedString("…")
+            preview.empty -> AnnotatedString("فارغة")
+            else -> buildAnnotatedString {
+                withStyle(SpanStyle(fontFamily = FaturaType.monoSm.fontFamily, fontWeight = FaturaType.monoSm.fontWeight)) {
+                    append(preview.invoices.toString())
                 }
-            },
+                append(" فاتورة · ")
+                withStyle(SpanStyle(fontFamily = FaturaType.monoSm.fontFamily, fontWeight = FaturaType.monoSm.fontWeight)) {
+                    append(preview.quotes.toString())
+                }
+                append(" عرض سعر")
+            }
+        }
+        Text(
+            counts,
             style = FaturaType.bodyMd,
             color = Muted,
             modifier = Modifier.fillMaxWidth(),
