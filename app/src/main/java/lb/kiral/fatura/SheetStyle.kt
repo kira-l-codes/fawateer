@@ -16,6 +16,26 @@ enum class SheetTemplate(val title: String, val hint: String) {
 data class BandColor(val title: String, val argb: Long)
 
 /**
+ * How big the shop mark is printed, as three steps rather than a slider: a mark that is too big or
+ * too small is a mistake on a page the customer keeps, and three steps cannot be dragged into one.
+ */
+enum class LogoSize(val title: String, val a4W: Float, val a4H: Float, val mmW: Float, val mmH: Float) {
+    SMALL("صغير", 26f, 16f, 20f, 9f),
+    MEDIUM("متوسط", 36f, 22f, 28f, 12f),
+    LARGE("كبير", 46f, 28f, 36f, 15f)
+}
+
+/**
+ * Where the mark sits in the header. On the A4 page يمين and يسار put the mark at that side with the
+ * shop name still centred beside it, and وسط puts it centred on its own line above the name. On the
+ * 80mm receipt the header is one centred column, so all three only move the mark: the name stays
+ * centred under it, because a name squeezed beside the mark there wraps into three lines.
+ */
+enum class LogoPlace(val title: String) {
+    RIGHT("يمين"), CENTER("وسط"), LEFT("يسار")
+}
+
+/**
  * The three typefaces the sheet can be set in. [title] is the font's own name, printed in the font
  * itself in the picker, because a font is chosen by looking at it, not by reading about it.
  */
@@ -56,7 +76,11 @@ data class SheetStyle(
     /** How heavy that typeface is drawn. */
     val weight: SheetWeight = SheetWeight.NORMAL,
     /** The ink the sheet's words are printed in. */
-    val ink: Long = 0xFF12263A
+    val ink: Long = 0xFF12263A,
+    /** How big the shop mark prints. */
+    val logoSize: LogoSize = LogoSize.MEDIUM,
+    /** Where it sits in the header. */
+    val logoPlace: LogoPlace = LogoPlace.RIGHT
 ) {
     companion object {
         val BAND_COLORS = listOf(

@@ -169,6 +169,51 @@ class SheetRenderTest {
         render("logo-80mm-wide", PaperSize.RECEIPT_80, invoice(DocType.INVOICE), settings(SheetStyle(), wide.absolutePath), 9f)
     }
 
+    /**
+     * Every size step and every place step, drawn: the mark's rectangle and where the shop name
+     * starts, on both papers. These are the numbers the eye is then used to confirm in the images.
+     */
+    @Test
+    fun theSizeAndPlaceStepsMoveTheMarkAndNothingElse() {
+        val wide = logoFile("logo-wide.png", 800, 200)
+
+        fun mark(style: SheetStyle, paper: PaperSize) =
+            SheetRenderer(context, invoice(DocType.INVOICE), settings(style, wide.absolutePath), paper)
+                .layout().ops.filterIsInstance<lb.kiral.fatura.pdf.SheetOp.Image>().single()
+
+        val small = mark(SheetStyle(logoSize = LogoSize.SMALL), PaperSize.A4)
+        assertEquals("صغير is 26mm wide", 26f, small.w, 0.01f)
+        assertEquals("and keeps its shape", 6.5f, small.h, 0.01f)
+        val medium = mark(SheetStyle(), PaperSize.A4)
+        assertEquals("متوسط is 36mm wide", 36f, medium.w, 0.01f)
+        val large = mark(SheetStyle(logoSize = LogoSize.LARGE), PaperSize.A4)
+        assertEquals("كبير is 46mm wide", 46f, large.w, 0.01f)
+
+        assertEquals("يمين sits at the right margin", 164f, medium.x, 0.01f)
+        assertEquals("يسار sits at the left margin", 10f, mark(SheetStyle(logoPlace = LogoPlace.LEFT), PaperSize.A4).x, 0.01f)
+        assertEquals("وسط sits centred", 87f, mark(SheetStyle(logoPlace = LogoPlace.CENTER), PaperSize.A4).x, 0.01f)
+
+        // On the 80mm receipt the same three steps are smaller and the name stays under the mark.
+        val receiptSmall = mark(SheetStyle(logoSize = LogoSize.SMALL), PaperSize.RECEIPT_80)
+        assertEquals("صغير on 80mm is 20mm wide", 20f, receiptSmall.w, 0.01f)
+        assertEquals("متوسط on 80mm is 28mm wide", 28f, mark(SheetStyle(), PaperSize.RECEIPT_80).w, 0.01f)
+        assertEquals("كبير on 80mm is 36mm wide", 36f, mark(SheetStyle(logoSize = LogoSize.LARGE), PaperSize.RECEIPT_80).w, 0.01f)
+        assertEquals("يمين on 80mm is the right edge of the column", 48f, mark(SheetStyle(logoPlace = LogoPlace.RIGHT), PaperSize.RECEIPT_80).x, 0.01f)
+        assertEquals("وسط on 80mm is centred in the column", 26f, mark(SheetStyle(logoPlace = LogoPlace.CENTER), PaperSize.RECEIPT_80).x, 0.01f)
+
+        // The pages themselves, so the sizes and places can be looked at rather than trusted.
+        listOf(LogoSize.SMALL, LogoSize.MEDIUM, LogoSize.LARGE).forEach { size ->
+            render("logo-a4-size-" + size.name.lowercase(), PaperSize.A4, invoice(DocType.INVOICE),
+                settings(SheetStyle(logoSize = size), wide.absolutePath), 6f)
+            render("logo-80mm-size-" + size.name.lowercase(), PaperSize.RECEIPT_80, invoice(DocType.INVOICE),
+                settings(SheetStyle(logoSize = size, logoPlace = LogoPlace.CENTER), wide.absolutePath), 9f)
+        }
+        listOf(LogoPlace.LEFT, LogoPlace.CENTER).forEach { place ->
+            render("logo-a4-place-" + place.name.lowercase(), PaperSize.A4, invoice(DocType.INVOICE),
+                settings(SheetStyle(logoPlace = place), wide.absolutePath), 6f)
+        }
+    }
+
     /** The balance is المجموع minus what was paid, and never below zero. */
     @Test
     fun balanceFollowsThePaidAmount() {

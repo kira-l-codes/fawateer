@@ -8,6 +8,8 @@ import lb.kiral.fatura.Money
 import lb.kiral.fatura.Product
 import lb.kiral.fatura.PaperSize
 import lb.kiral.fatura.DEFAULT_TERMS
+import lb.kiral.fatura.LogoPlace
+import lb.kiral.fatura.LogoSize
 import lb.kiral.fatura.SheetFont
 import lb.kiral.fatura.SheetStyle
 import lb.kiral.fatura.SheetTemplate
@@ -335,6 +337,8 @@ class Store(private val dir: File) {
         .put("font", style.font.name)
         .put("weight", style.weight.name)
         .put("ink", style.ink)
+        .put("logoSize", style.logoSize.name)
+        .put("logoPlace", style.logoPlace.name)
 
     private fun sheetFrom(json: JSONObject?): SheetStyle {
         if (json == null) return SheetStyle()
@@ -356,7 +360,11 @@ class Store(private val dir: File) {
                 .getOrDefault(base.font),
             weight = runCatching { SheetWeight.valueOf(json.optString("weight")) }
                 .getOrDefault(base.weight),
-            ink = json.optLong("ink", base.ink)
+            ink = json.optLong("ink", base.ink),
+            logoSize = runCatching { LogoSize.valueOf(json.optString("logoSize")) }
+                .getOrDefault(base.logoSize),
+            logoPlace = runCatching { LogoPlace.valueOf(json.optString("logoPlace")) }
+                .getOrDefault(base.logoPlace)
         )
     }
 
