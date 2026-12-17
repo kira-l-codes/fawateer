@@ -592,9 +592,14 @@ class EvidenceTest {
     // ---------------------------------------------------------------- sweep
 
     private fun toList() {
-        if (!onScreen("ابحث برقم الفاتورة أو اسم الزبون")) {
+        // The app opens on its splash and then on the list, and a sweep test starts wherever the one
+        // before it left the app. So wait for the list rather than assuming a number of frames: back
+        // out of whatever is showing until the search field is there.
+        val deadline = System.currentTimeMillis() + 8000
+        while (System.currentTimeMillis() < deadline) {
+            if (onScreen("ابحث برقم الفاتورة أو اسم الزبون")) return
             runCatching { tapDesc("رجوع") }
-            Thread.sleep(600)
+            Thread.sleep(400)
         }
         assertTrue("the invoices list is on screen", onScreen("ابحث برقم الفاتورة أو اسم الزبون"))
     }
