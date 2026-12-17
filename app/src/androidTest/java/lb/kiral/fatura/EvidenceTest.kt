@@ -446,10 +446,14 @@ class EvidenceTest {
                     items = listOf(LineItem(name = "سكر ناعم 1 كغ", qty = 2, unitPrice = 9.0))
                 )
             )
-            val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
-            readShell(ui, "am force-stop lb.kiral.fatura")
-            Thread.sleep(900)
-            relaunch()
+            // A fresh activity, in this same process: the instrumentation runs inside the app's
+            // process, so stopping the app would stop the test with it.
+            context.startActivity(
+                Intent(context, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            )
+            Thread.sleep(lb.kiral.fatura.ui.SplashMillis + 1500)
+            rule.waitForIdle()
         }
 
         // Tapping the draft reopens it in the editor with the customer still on it. The chip is what
