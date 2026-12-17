@@ -434,7 +434,9 @@ class EvidenceTest {
         }
 
         step("8b-invoices-with-draft", "مسودة") {
-            tapDesc("رجوع")
+            // Back from the builder lands on the list. The app now opens on that list, so after a
+            // relaunch there is no back arrow to press and the list is already what is showing.
+            runCatching { tapDesc("رجوع") }
             Thread.sleep(1400)
         }
 
