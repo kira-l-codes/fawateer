@@ -543,12 +543,16 @@ class EvidenceTest {
     @Test
     fun savedListFromThisBuild() {
         rule.waitForIdle()
-        runCatching { tapDesc("رجوع") }
-        Thread.sleep(800)
-        rule.waitForIdle()
-        if (!onScreen("ابحث برقم الفاتورة أو اسم الزبون")) {
+        // The splash holds the app for a beat on a cold start, so give the list time to appear rather
+        // than pressing back into a screen that is not there yet.
+        val deadline = System.currentTimeMillis() + 8000
+        while (System.currentTimeMillis() < deadline && !onScreen("ابحث برقم الفاتورة أو اسم الزبون")) {
+            runCatching { tapDesc("رجوع") }
+            Thread.sleep(500)
+            rule.waitForIdle()
+            if (onScreen("ابحث برقم الفاتورة أو اسم الزبون")) break
             runCatching { Espresso.pressBack() }
-            Thread.sleep(800)
+            Thread.sleep(500)
             rule.waitForIdle()
         }
         assertTrue("the invoices list is on screen", onScreen("ابحث برقم الفاتورة أو اسم الزبون"))
