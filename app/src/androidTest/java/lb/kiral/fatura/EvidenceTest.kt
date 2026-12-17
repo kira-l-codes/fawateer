@@ -123,7 +123,9 @@ class EvidenceTest {
     private fun relaunch() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        Thread.sleep(2000)
+        // Long enough to outlast the splash: a relaunch shows it again, and a step that taps before it
+        // clears taps a screen that is not there yet.
+        Thread.sleep(lb.kiral.fatura.ui.SplashMillis + 1200)
         rule.waitForIdle()
     }
 
