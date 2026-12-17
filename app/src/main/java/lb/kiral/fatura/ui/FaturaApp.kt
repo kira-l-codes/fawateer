@@ -1,6 +1,8 @@
 package lb.kiral.fatura.ui
 
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
@@ -358,6 +360,22 @@ fun FaturaApp(store: Store, filesDir: File, openBackupTick: Int = 0) {
         )
     }
 
+    // The app's first moment: the splash, then straight to the list. Everything the screens need has
+    // already been read from the disk above, so the beat hides the read instead of adding to it.
+    var showSplash by remember { mutableStateOf(true) }
+    // A moment of wall time, on the main looper rather than the composition clock: an instrumented
+    // test drives that clock, and a splash that waits on it can hold the app on the splash for a
+    // whole run instead of one beat.
+    DisposableEffect(Unit) {
+        val handler = Handler(Looper.getMainLooper())
+        handler.postDelayed({ showSplash = false }, SplashMillis)
+        onDispose { handler.removeCallbacksAndMessages(null) }
+    }
+    if (showSplash) {
+        SplashScreen()
+        return
+    }
+
     // Back from a root destination returns to the invoices list; only the list lets back leave the app.
     // The backup section is one step inside settings, so back goes there.
     BackHandler(enabled = screen != Screen.INVOICES) {
@@ -650,6 +668,13 @@ fun FaturaApp(store: Store, filesDir: File, openBackupTick: Int = 0) {
     }
     }
 }
+
+/**
+ * How long the splash stays. Kira asked for two seconds: long enough to read the name and the credit,
+ * short enough that the app does not feel slow. The instrumented tests read this value too, so the
+ * capture of the list waits for exactly the time the app holds the splash.
+ */
+const val SplashMillis = 2000L
 
 private fun emptyInvoice(settings: Settings): Invoice = Invoice(
     type = DocType.INVOICE,

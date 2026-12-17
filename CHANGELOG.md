@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.5
+
+- A splash screen: the app's name in navy as the hero, a hairline under it, and «made by kira» with
+  kira in rust, on the paper background. It shows for a beat at launch and the invoices list follows.
+
 ## 0.8.4
 
 - The app opens on the invoices list instead of a blank invoice. The list is what he comes back to

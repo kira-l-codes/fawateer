@@ -123,7 +123,9 @@ class EvidenceTest {
     private fun relaunch() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        Thread.sleep(2000)
+        // Long enough to outlast the splash: a relaunch shows it again, and a step that taps before it
+        // clears taps a screen that is not there yet.
+        Thread.sleep(lb.kiral.fatura.ui.SplashMillis + 1200)
         rule.waitForIdle()
     }
 
@@ -167,9 +169,11 @@ class EvidenceTest {
     fun captureEveryScreenAndBothPdfSizes() {
         // Each step names a marker that belongs to that screen alone, so the capture is only kept
         // when the app really is on that screen.
-        // The launch screen is the invoices list now, so it is captured first and the builder is one
-        // tap away on the bar. The marker is the top bar's own title.
-        step("0-invoices-list", "الفواتير")
+        // The app opens on its splash, then on the invoices list. Both are captured: the splash is a
+        // design he chose, so a later change to it should show up here.
+        step("0-splash", "made by kira")
+        // The splash holds the app for lb.kiral.fatura.ui.SplashMillis; the list follows it.
+        step("0b-invoices-list", "الفواتير") { Thread.sleep(lb.kiral.fatura.ui.SplashMillis + 600) }
         step("1-builder", "رقم الفاتورة") { tapDesc("فاتورة جديدة") }
 
         step("1b-builder-two-items", "إضافة صنف") {
@@ -432,9 +436,24 @@ class EvidenceTest {
             Thread.sleep(4000)
         }
 
+        // A draft written the way the app writes one, then the app stopped and started so the list
+        // reads it back from the disk. This capture is about the draft row and the way it reopens,
+        // and it must not depend on the customer picker having a customer to offer that run.
         step("8b-invoices-with-draft", "مسودة") {
-            tapDesc("رجوع")
-            Thread.sleep(1400)
+            Store(context.filesDir).saveDraft(
+                Invoice(
+                    customer = Customer("بقالة الزهراء", "+961 71 111 222"),
+                    items = listOf(LineItem(name = "سكر ناعم 1 كغ", qty = 2, unitPrice = 9.0))
+                )
+            )
+            // A fresh activity, in this same process: the instrumentation runs inside the app's
+            // process, so stopping the app would stop the test with it.
+            context.startActivity(
+                Intent(context, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            )
+            Thread.sleep(lb.kiral.fatura.ui.SplashMillis + 1500)
+            rule.waitForIdle()
         }
 
         // Tapping the draft reopens it in the editor with the customer still on it. The chip is what
@@ -524,12 +543,17 @@ class EvidenceTest {
     @Test
     fun savedListFromThisBuild() {
         rule.waitForIdle()
-        runCatching { tapDesc("رجوع") }
-        Thread.sleep(800)
-        rule.waitForIdle()
-        if (!onScreen("ابحث برقم الفاتورة أو اسم الزبون")) {
+        // A cold start shows the splash first, and back pressed during it leaves the app instead of
+        // going up a screen: wait it out on the real clock before touching back.
+        Thread.sleep(lb.kiral.fatura.ui.SplashMillis + 500)
+        val deadline = System.currentTimeMillis() + 8000
+        while (System.currentTimeMillis() < deadline && !onScreen("ابحث برقم الفاتورة أو اسم الزبون")) {
+            runCatching { tapDesc("رجوع") }
+            Thread.sleep(500)
+            rule.waitForIdle()
+            if (onScreen("ابحث برقم الفاتورة أو اسم الزبون")) break
             runCatching { Espresso.pressBack() }
-            Thread.sleep(800)
+            Thread.sleep(500)
             rule.waitForIdle()
         }
         assertTrue("the invoices list is on screen", onScreen("ابحث برقم الفاتورة أو اسم الزبون"))
@@ -573,9 +597,15 @@ class EvidenceTest {
     // ---------------------------------------------------------------- sweep
 
     private fun toList() {
-        if (!onScreen("ابحث برقم الفاتورة أو اسم الزبون")) {
+        // The app opens on its splash and then on the list, and a sweep test starts wherever the one
+        // before it left the app. So wait for the list rather than assuming a number of frames: back
+        // out of whatever is showing until the search field is there.
+        Thread.sleep(lb.kiral.fatura.ui.SplashMillis + 500)
+        val deadline = System.currentTimeMillis() + 8000
+        while (System.currentTimeMillis() < deadline) {
+            if (onScreen("ابحث برقم الفاتورة أو اسم الزبون")) return
             runCatching { tapDesc("رجوع") }
-            Thread.sleep(600)
+            Thread.sleep(400)
         }
         assertTrue("the invoices list is on screen", onScreen("ابحث برقم الفاتورة أو اسم الزبون"))
     }
