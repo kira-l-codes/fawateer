@@ -170,7 +170,8 @@ class EvidenceTest {
         // The app opens on its splash, then on the invoices list. Both are captured: the splash is a
         // design he chose, so a later change to it should show up here.
         step("0-splash", "made by kira")
-        step("0b-invoices-list", "الفواتير") { Thread.sleep(1200) }
+        // The splash holds the app for lb.kiral.fatura.ui.SplashMillis; the list follows it.
+        step("0b-invoices-list", "الفواتير") { Thread.sleep(lb.kiral.fatura.ui.SplashMillis + 600) }
         step("1-builder", "رقم الفاتورة") { tapDesc("فاتورة جديدة") }
 
         step("1b-builder-two-items", "إضافة صنف") {

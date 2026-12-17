@@ -368,7 +368,7 @@ fun FaturaApp(store: Store, filesDir: File, openBackupTick: Int = 0) {
     // whole run instead of one beat.
     DisposableEffect(Unit) {
         val handler = Handler(Looper.getMainLooper())
-        handler.postDelayed({ showSplash = false }, 900)
+        handler.postDelayed({ showSplash = false }, SplashMillis)
         onDispose { handler.removeCallbacksAndMessages(null) }
     }
     if (showSplash) {
@@ -668,6 +668,13 @@ fun FaturaApp(store: Store, filesDir: File, openBackupTick: Int = 0) {
     }
     }
 }
+
+/**
+ * How long the splash stays. Kira asked for two seconds: long enough to read the name and the credit,
+ * short enough that the app does not feel slow. The instrumented tests read this value too, so the
+ * capture of the list waits for exactly the time the app holds the splash.
+ */
+const val SplashMillis = 2000L
 
 private fun emptyInvoice(settings: Settings): Invoice = Invoice(
     type = DocType.INVOICE,
