@@ -167,7 +167,10 @@ class EvidenceTest {
     fun captureEveryScreenAndBothPdfSizes() {
         // Each step names a marker that belongs to that screen alone, so the capture is only kept
         // when the app really is on that screen.
-        step("1-builder", "رقم الفاتورة")
+        // The launch screen is the invoices list now, so it is captured first and the builder is one
+        // tap away on the bar. The marker is the top bar's own title.
+        step("0-invoices-list", "الفواتير")
+        step("1-builder", "رقم الفاتورة") { tapDesc("فاتورة جديدة") }
 
         step("1b-builder-two-items", "إضافة صنف") {
             // An empty invoice offers "إضافة أول صنف"; once it has a line the control is "إضافة صنف".

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -23,8 +24,15 @@ class FlowTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
+    /** The app opens on the invoices list; the builder is the bar's middle button. */
+    private fun openBuilder() {
+        rule.onNodeWithContentDescription("فاتورة جديدة").performClick()
+        rule.waitForIdle()
+    }
+
     @Test
     fun builderOpensWithTheThreeDocumentTypes() {
+        openBuilder()
         rule.onAllNodesWithText("فاتورة").onFirst().assertIsDisplayed()
         rule.onAllNodesWithText("عرض سعر").onFirst().assertIsDisplayed()
         rule.onAllNodesWithText("إيصال استلام").onFirst().assertIsDisplayed()
@@ -34,6 +42,7 @@ class FlowTest {
 
     @Test
     fun aQuoteCanBePreviewedAndSavedIntoTheList() {
+        openBuilder()
         rule.onAllNodesWithText("عرض سعر").onFirst().performClick()
         rule.onNodeWithText("معاينة عرض سعر").performClick()
         rule.onNodeWithText("مشاركة PDF").assertIsDisplayed()
@@ -47,6 +56,7 @@ class FlowTest {
 
     @Test
     fun theCustomerPickerOpens() {
+        openBuilder()
         rule.onAllNodesWithText("اختيار زبون").onFirst().performClick()
         rule.onNodeWithText("زبون جديد").assertExists()
         rule.onAllNodesWithContentDescription("رجوع").onFirst().performClick()
