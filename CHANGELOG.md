@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.4
+
+- The app opens on the invoices list instead of a blank invoice. The list is what he comes back to
+  read; a new invoice is the bar's middle button, one tap away.
+
 ## 0.8.3
 
 - The three font chips in تخصيص are one row again: same width, same label size, same interface

@@ -49,7 +49,9 @@ fun FaturaApp(store: Store, filesDir: File, openBackupTick: Int = 0) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
 
-    var screen by remember { mutableStateOf(Screen.BUILDER) }
+    // The app opens on the list of what he has written, not on a blank invoice. A new one is the
+    // bar's middle button, so starting an invoice costs one tap and reading his own work costs none.
+    var screen by remember { mutableStateOf(Screen.INVOICES) }
     // A tap on the backup notice opens the backup section, not the builder. The tick changes on
     // every such tap, so a second one while the app is already open lands there too.
     LaunchedEffect(openBackupTick) {
