@@ -43,12 +43,30 @@ class SheetRenderTest {
         paid = paid
     )
 
-    private fun settings(style: SheetStyle = SheetStyle()) = Settings(
+    private fun settings(style: SheetStyle = SheetStyle(), logoPath: String = "") = Settings(
         businessName = "مؤسسة التوزيع السريع",
         phone = "+961 71 234 567",
         address = "شارع الرياض، بناية النور\nصيدا، لبنان",
-        sheet = style
+        sheet = style,
+        logoPath = logoPath
     )
+
+    /**
+     * A shop mark on disk: a solid block with a disc in it, so the drawn size and the drawn shape can
+     * be read off the page rather than guessed at.
+     */
+    private fun logoFile(name: String, width: Int, height: Int): File {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = android.graphics.Paint().apply { isAntiAlias = true }
+        paint.color = Color.rgb(18, 38, 58)
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        paint.color = Color.rgb(192, 86, 33)
+        canvas.drawCircle(width / 2f, height / 2f, height / 2.5f, paint)
+        val file = File(context.filesDir, name)
+        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return file
+    }
 
     private fun render(name: String, paper: PaperSize, invoice: Invoice, settings: Settings, pxPerMm: Float) {
         val sheet = SheetRenderer(context, invoice, settings, paper).layout()
@@ -120,6 +138,35 @@ class SheetRenderTest {
         assertTrue("no word is printed in the chosen ink", words.any { it.color == purple.toInt() })
         assertTrue("no word is printed in the old navy", words.none { it.color == 0xFF12263A.toInt() })
         render("sheet-a4-zain-bold-purple", PaperSize.A4, invoice(DocType.INVOICE), settings(style), 6f)
+    }
+
+    /**
+     * The shop mark is fitted into the header box in its own shape, at the width the box allows, on
+     * both paper sizes. A wide mark squeezed into a square is a mark that prints too small to read,
+     * which is what came back from a printed invoice.
+     */
+    @Test
+    fun theLogoFillsItsBoxAndKeepsItsShape() {
+        val wide = logoFile("logo-wide.png", 800, 200)
+        val square = logoFile("logo-square.png", 300, 300)
+
+        val a4 = SheetRenderer(context, invoice(DocType.INVOICE), settings(SheetStyle(), wide.absolutePath), PaperSize.A4).layout()
+        val wideMark = a4.ops.filterIsInstance<lb.kiral.fatura.pdf.SheetOp.Image>().single()
+        assertEquals("a 4:1 mark takes the whole width of the box", 36f, wideMark.w, 0.01f)
+        assertEquals("and keeps its own ratio", 9f, wideMark.h, 0.01f)
+
+        val a4Square = SheetRenderer(context, invoice(DocType.INVOICE), settings(SheetStyle(), square.absolutePath), PaperSize.A4).layout()
+        val squareMark = a4Square.ops.filterIsInstance<lb.kiral.fatura.pdf.SheetOp.Image>().single()
+        assertEquals("a square mark is as tall as the box", 22f, squareMark.h, 0.01f)
+        assertEquals("and no wider than that", 22f, squareMark.w, 0.01f)
+
+        val receipt = SheetRenderer(context, invoice(DocType.INVOICE), settings(SheetStyle(), wide.absolutePath), PaperSize.RECEIPT_80).layout()
+        val receiptMark = receipt.ops.filterIsInstance<lb.kiral.fatura.pdf.SheetOp.Image>().single()
+        assertEquals("the 80mm mark takes the width of its box", 28f, receiptMark.w, 0.01f)
+        assertEquals("and keeps its own ratio", 7f, receiptMark.h, 0.01f)
+
+        render("logo-a4-wide", PaperSize.A4, invoice(DocType.INVOICE), settings(SheetStyle(), wide.absolutePath), 6f)
+        render("logo-80mm-wide", PaperSize.RECEIPT_80, invoice(DocType.INVOICE), settings(SheetStyle(), wide.absolutePath), 9f)
     }
 
     /** The balance is المجموع minus what was paid, and never below zero. */

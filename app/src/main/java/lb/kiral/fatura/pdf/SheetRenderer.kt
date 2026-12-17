@@ -15,6 +15,7 @@ import lb.kiral.fatura.data.Settings
 import lb.kiral.fatura.formatDate
 import lb.kiral.fatura.formatMoney
 import lb.kiral.fatura.ltr
+import kotlin.math.min
 
 /**
  * Draws one sheet. The preview on the phone and the PDF that gets printed both come through here,
@@ -65,6 +66,21 @@ class SheetRenderer(
     private val scale = MEASURE_SCALE
 
     private fun px(mm: Float): Float = mm * scale
+
+    /**
+     * The largest copy of an image of [widthPx] by [heightPx] that fits a [boxW] by [boxH] box,
+     * centred in it, as {left, top, width, height} in millimetres.
+     *
+     * The mark is fitted, never stretched: a wide shop mark squeezed into a square prints as a mark
+     * too small to read, and the shape of a logo is part of the logo.
+     */
+    private fun fitted(widthPx: Int, heightPx: Int, boxW: Float, boxH: Float): FloatArray {
+        if (widthPx <= 0 || heightPx <= 0) return floatArrayOf(0f, 0f, boxW, boxH)
+        val fit = min(boxW / widthPx, boxH / heightPx)
+        val w = widthPx * fit
+        val h = heightPx * fit
+        return floatArrayOf((boxW - w) / 2f, (boxH - h) / 2f, w, h)
+    }
 
     private fun paint(sizeMm: Float, color: Int, bold: Boolean = false, isMono: Boolean = false): Paint {
         // The face is chosen out here: inside Paint's own scope `style` is the paint's fill style.
@@ -182,32 +198,36 @@ class SheetRenderer(
             y += 16f
         }
 
-        // Shop mark on the right, the address block centred beside it.
+        // Shop mark on the right, the address block centred beside it. The box is the room the
+        // header gives the mark, not the size of the mark: the mark fills it in its own shape.
         val headTop = y
         var addressBottom = headTop
+        val logoW = 36f
+        val logoH = 22f
         if (style.logo) {
             if (logo != null) {
-                ops.add(SheetOp.Image(right - 20f, headTop, 20f, 20f))
+                val fit = fitted(logo.width, logo.height, logoW, logoH)
+                ops.add(SheetOp.Image(right - logoW + fit[0], headTop + fit[1], fit[2], fit[3]))
             } else {
                 ops.add(
                     SheetOp.Rect(
-                        right - 20f, headTop, 20f, 20f, MUTED,
+                        right - logoW, headTop, logoW, logoH, MUTED,
                         radius = 1.5f, stroke = true, strokeWidth = 0.3f, dashed = true
                     )
                 )
-                text("الشعار", right - 10f, headTop + 11f, paint(3f, MUTED), Align.CENTER)
+                text("الشعار", right - logoW / 2f, headTop + logoH / 2f + 1f, paint(3f, MUTED), Align.CENTER)
             }
         }
         val namePaint = paint(5.4f, ink, true)
         val linePaint = paint(3.2f, MUTED)
         val business = settings.businessName.ifBlank { invoice.type.title }
         var ty = headTop + 5.6f
-        wrap(business, namePaint, if (style.logo) contentW - 26f else contentW).forEach {
-            text(it, left + (contentW - if (style.logo) 26f else 0f) / 2f, ty, namePaint, Align.CENTER)
+        wrap(business, namePaint, if (style.logo) contentW - (logoW + 6f) else contentW).forEach {
+            text(it, left + (contentW - if (style.logo) (logoW + 6f) else 0f) / 2f, ty, namePaint, Align.CENTER)
             ty += 6.2f
         }
         if (style.address) {
-            val centre = left + (contentW - if (style.logo) 26f else 0f) / 2f
+            val centre = left + (contentW - if (style.logo) (logoW + 6f) else 0f) / 2f
             val linePaint2 = paint(3.2f, MUTED)
             settings.address.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.forEach { addressLine ->
                 text(addressLine, centre, ty, linePaint2, Align.CENTER)
@@ -221,7 +241,7 @@ class SheetRenderer(
                 ty += 4.4f
             }
         }
-        addressBottom = maxOf(headTop + if (style.logo) 20f else 0f, ty)
+        addressBottom = maxOf(headTop + if (style.logo) logoH else 0f, ty)
         y = addressBottom + 6f
 
         // The amount-due box, and the customer beside it.
@@ -400,20 +420,22 @@ class SheetRenderer(
         }
 
         if (style.logo) {
-            val size = 11f
-            val x = left + contentW / 2f - size / 2f
+            val logoW = 28f
+            val logoH = 12f
+            val x = left + contentW / 2f - logoW / 2f
             if (logo != null) {
-                ops.add(SheetOp.Image(x, y, size, size))
+                val fit = fitted(logo.width, logo.height, logoW, logoH)
+                ops.add(SheetOp.Image(x + fit[0], y + fit[1], fit[2], fit[3]))
             } else {
                 ops.add(
                     SheetOp.Rect(
-                        x, y, size, size, MUTED,
+                        x, y, logoW, logoH, MUTED,
                         radius = 1f, stroke = true, strokeWidth = 0.25f, dashed = true
                     )
                 )
-                text("الشعار", left + contentW / 2f, y + 6.2f, paint(2.2f, MUTED), Align.CENTER)
+                text("الشعار", left + contentW / 2f, y + logoH / 2f + 1f, paint(2.2f, MUTED), Align.CENTER)
             }
-            y += size + 3f
+            y += logoH + 3f
         }
 
         val namePaint = paint(3.9f, ink, true)
