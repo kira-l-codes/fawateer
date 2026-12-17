@@ -26,6 +26,10 @@ class FlowTest {
 
     /** The app opens on the invoices list; the builder is the bar's middle button. */
     private fun openBuilder() {
+        // The splash holds the app for its first beat; the list follows it.
+        rule.waitUntil(6000) {
+            rule.onAllNodesWithText("الفواتير").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithContentDescription("فاتورة جديدة").performClick()
         rule.waitForIdle()
     }

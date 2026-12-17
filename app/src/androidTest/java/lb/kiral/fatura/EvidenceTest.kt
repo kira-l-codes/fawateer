@@ -167,9 +167,10 @@ class EvidenceTest {
     fun captureEveryScreenAndBothPdfSizes() {
         // Each step names a marker that belongs to that screen alone, so the capture is only kept
         // when the app really is on that screen.
-        // The launch screen is the invoices list now, so it is captured first and the builder is one
-        // tap away on the bar. The marker is the top bar's own title.
-        step("0-invoices-list", "الفواتير")
+        // The app opens on its splash, then on the invoices list. Both are captured: the splash is a
+        // design he chose, so a later change to it should show up here.
+        step("0-splash", "made by kira")
+        step("0b-invoices-list", "الفواتير") { Thread.sleep(1200) }
         step("1-builder", "رقم الفاتورة") { tapDesc("فاتورة جديدة") }
 
         step("1b-builder-two-items", "إضافة صنف") {

@@ -358,6 +358,18 @@ fun FaturaApp(store: Store, filesDir: File, openBackupTick: Int = 0) {
         )
     }
 
+    // The app's first moment: the splash, then straight to the list. Everything the screens need has
+    // already been read from the disk above, so the beat hides the read instead of adding to it.
+    var showSplash by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(900)
+        showSplash = false
+    }
+    if (showSplash) {
+        SplashScreen()
+        return
+    }
+
     // Back from a root destination returns to the invoices list; only the list lets back leave the app.
     // The backup section is one step inside settings, so back goes there.
     BackHandler(enabled = screen != Screen.INVOICES) {
