@@ -436,11 +436,20 @@ class EvidenceTest {
             Thread.sleep(4000)
         }
 
+        // A draft written the way the app writes one, then the app stopped and started so the list
+        // reads it back from the disk. This capture is about the draft row and the way it reopens,
+        // and it must not depend on the customer picker having a customer to offer that run.
         step("8b-invoices-with-draft", "مسودة") {
-            // Back from the builder lands on the list. The app now opens on that list, so after a
-            // relaunch there is no back arrow to press and the list is already what is showing.
-            runCatching { tapDesc("رجوع") }
-            Thread.sleep(1400)
+            Store(context.filesDir).saveDraft(
+                Invoice(
+                    customer = Customer("بقالة الزهراء", "+961 71 111 222"),
+                    items = listOf(LineItem(name = "سكر ناعم 1 كغ", qty = 2, unitPrice = 9.0))
+                )
+            )
+            val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+            readShell(ui, "am force-stop lb.kiral.fatura")
+            Thread.sleep(900)
+            relaunch()
         }
 
         // Tapping the draft reopens it in the editor with the customer still on it. The chip is what
