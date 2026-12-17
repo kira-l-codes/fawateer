@@ -1,0 +1,5 @@
+apk=/data/user/0/lb.kiral.fatura/cache/updates/fawateer-update.apk
+size=13009965
+package=lb.kiral.fatura
+versionName=0.8.4
+installer=com.google.android.packageinstaller/com.android.packageinstaller.InstallStart

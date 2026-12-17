@@ -1,0 +1,4 @@
+target=lb.kiral.fatura.test
+apk=1098716
+package=lb.kiral.fatura.test
+installer=com.google.android.packageinstaller/com.android.packageinstaller.InstallStart

@@ -1,0 +1,115 @@
+Key Set Manager:
+  [lb.kiral.fatura.test]
+      Signing KeySets: 35
+
+Packages:
+  Package [lb.kiral.fatura.test] (7161ae9):
+    userId=10168
+    pkg=Package{9a274d4 lb.kiral.fatura.test}
+    codePath=/data/app/~~6_XnjJF6pzC7L3fFU1cqkw==/lb.kiral.fatura.test-ofAA_sK9uBkVWpbOgNbdTw==
+    resourcePath=/data/app/~~6_XnjJF6pzC7L3fFU1cqkw==/lb.kiral.fatura.test-ofAA_sK9uBkVWpbOgNbdTw==
+    legacyNativeLibraryDir=/data/app/~~6_XnjJF6pzC7L3fFU1cqkw==/lb.kiral.fatura.test-ofAA_sK9uBkVWpbOgNbdTw==/lib
+    primaryCpuAbi=null
+    secondaryCpuAbi=null
+    versionCode=0 minSdk=26 targetSdk=35
+    versionName=null
+    splits=[base]
+    apkSigningVersion=2
+    applicationInfo=ApplicationInfo{9a274d4 lb.kiral.fatura.test}
+    flags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    dataDir=/data/user/0/lb.kiral.fatura.test
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    usesLibraries:
+      android.test.base
+      android.test.mock
+      android.test.runner
+    usesLibraryFiles:
+      /system/framework/android.test.base.jar
+      /system/framework/android.test.mock.jar
+      /system/framework/android.test.runner.jar
+    timeStamp=2026-12-17 10:53:11
+    firstInstallTime=2026-12-17 10:53:12
+    lastUpdateTime=2026-12-17 10:53:12
+    signatures=PackageSignatures{9bc867d version:2, signatures:[e61be973], past signatures:[]}
+    installPermissionsFixed=true
+    pkgFlags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]
+    requested permissions:
+      android.permission.REORDER_TASKS
+    install permissions:
+      android.permission.REORDER_TASKS: granted=true
+    User 0: ceDataInode=131456 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false
+      runtime permissions:
+
+Queries:
+  system apps queryable: false
+  queries via package name:
+    lb.kiral.fatura:
+      lb.kiral.fatura.test
+    lb.kiral.fatura.test:
+      lb.kiral.fatura
+  queries via intent:
+  queryable via interaction:
+    User 0:
+      [com.android.dynsystem,com.android.server.telecom,com.android.emulator.multidisplay,com.android.location.fused,com.android.providers.settings,com.android.inputdevices,android,com.android.keychain,com.android.wallpaperbackup,com.android.settings,com.android.localtransport]:
+        lb.kiral.fatura.test
+      com.google.android.inputmethod.latin:
+        lb.kiral.fatura.test
+
+Package Changes:
+  Sequence number=366
+  User 0:
+    seq=0, package=com.google.android.permissioncontroller
+    seq=1, package=com.android.systemui
+    seq=5, package=com.google.android.inputmethod.latin
+    seq=10, package=com.google.android.sdksetup
+    seq=42, package=com.google.android.apps.youtube.music
+    seq=43, package=com.google.android.cellbroadcastreceiver
+    seq=144, package=com.google.android.apps.docs
+    seq=201, package=com.google.android.apps.messaging
+    seq=264, package=com.google.android.partnersetup
+    seq=297, package=com.android.settings
+    seq=307, package=com.google.android.gsf
+    seq=309, package=com.google.android.calendar
+    seq=310, package=com.android.camera2
+    seq=311, package=com.android.nfc
+    seq=312, package=com.android.stk
+    seq=314, package=com.android.traceur
+    seq=317, package=com.google.android.apps.photos
+    seq=318, package=com.google.android.apps.wellbeing
+    seq=334, package=com.google.android.apps.maps
+    seq=335, package=com.android.vending
+    seq=336, package=com.google.android.youtube
+    seq=339, package=com.google.android.projection.gearhead
+    seq=340, package=com.google.android.setupwizard
+    seq=347, package=com.google.android.videos
+    seq=359, package=com.google.android.gms
+    seq=360, package=com.google.android.gm
+    seq=362, package=lb.kiral.fatura.test
+    seq=364, package=com.google.android.googlequicksearchbox
+    seq=365, package=lb.kiral.fatura
+
+
+Dexopt state:
+  [lb.kiral.fatura.test]
+    path: /data/app/~~6_XnjJF6pzC7L3fFU1cqkw==/lb.kiral.fatura.test-ofAA_sK9uBkVWpbOgNbdTw==/base.apk
+      x86_64: [status=run-from-apk] [reason=unknown]
+      used by other apps: [lb.kiral.fatura]
+
+
+Compiler stats:
+  [lb.kiral.fatura.test]
+    (No recorded stats)
+
+APEX session state:
+
+Active APEX packages:
+
+
+Inactive APEX packages:
+
+
+Factory APEX packages:
+
+

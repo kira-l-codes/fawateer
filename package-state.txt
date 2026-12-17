@@ -1,0 +1,214 @@
+Activity Resolver Table:
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        6f89a2d lb.kiral.fatura/.MainActivity filter 2a18b62
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+
+Receiver Resolver Table:
+  Non-Data Actions:
+      android.intent.action.BATTERY_OKAY:
+        471ac29 lb.kiral.fatura/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy filter 790fbae
+          Action: "android.intent.action.BATTERY_OKAY"
+          Action: "android.intent.action.BATTERY_LOW"
+      android.intent.action.ACTION_POWER_DISCONNECTED:
+        70c64f3 lb.kiral.fatura/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy filter dfb35b0
+          Action: "android.intent.action.ACTION_POWER_CONNECTED"
+          Action: "android.intent.action.ACTION_POWER_DISCONNECTED"
+      androidx.profileinstaller.action.SAVE_PROFILE:
+        7e1689d lb.kiral.fatura/androidx.profileinstaller.ProfileInstallReceiver filter 6df6ae0
+          Action: "androidx.profileinstaller.action.SAVE_PROFILE"
+      android.intent.action.DEVICE_STORAGE_LOW:
+        bfe5d4f lb.kiral.fatura/androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy filter 5d5fcdc
+          Action: "android.intent.action.DEVICE_STORAGE_LOW"
+          Action: "android.intent.action.DEVICE_STORAGE_OK"
+      android.net.conn.CONNECTIVITY_CHANGE:
+        d4fe1e5 lb.kiral.fatura/androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy filter df524ba
+          Action: "android.net.conn.CONNECTIVITY_CHANGE"
+      android.intent.action.DEVICE_STORAGE_OK:
+        bfe5d4f lb.kiral.fatura/androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy filter 5d5fcdc
+          Action: "android.intent.action.DEVICE_STORAGE_LOW"
+          Action: "android.intent.action.DEVICE_STORAGE_OK"
+      androidx.profileinstaller.action.INSTALL_PROFILE:
+        7e1689d lb.kiral.fatura/androidx.profileinstaller.ProfileInstallReceiver filter f479112
+          Action: "androidx.profileinstaller.action.INSTALL_PROFILE"
+      android.intent.action.BATTERY_LOW:
+        471ac29 lb.kiral.fatura/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy filter 790fbae
+          Action: "android.intent.action.BATTERY_OKAY"
+          Action: "android.intent.action.BATTERY_LOW"
+      android.intent.action.TIMEZONE_CHANGED:
+        46d7f6b lb.kiral.fatura/androidx.work.impl.background.systemalarm.RescheduleReceiver filter 7340ac8
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.TIME_SET"
+          Action: "android.intent.action.TIMEZONE_CHANGED"
+      android.intent.action.TIME_SET:
+        46d7f6b lb.kiral.fatura/androidx.work.impl.background.systemalarm.RescheduleReceiver filter 7340ac8
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.TIME_SET"
+          Action: "android.intent.action.TIMEZONE_CHANGED"
+      androidx.profileinstaller.action.SKIP_FILE:
+        7e1689d lb.kiral.fatura/androidx.profileinstaller.ProfileInstallReceiver filter 59870e3
+          Action: "androidx.profileinstaller.action.SKIP_FILE"
+      androidx.profileinstaller.action.BENCHMARK_OPERATION:
+        7e1689d lb.kiral.fatura/androidx.profileinstaller.ProfileInstallReceiver filter 8f0f199
+          Action: "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+      android.intent.action.BOOT_COMPLETED:
+        46d7f6b lb.kiral.fatura/androidx.work.impl.background.systemalarm.RescheduleReceiver filter 7340ac8
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.TIME_SET"
+          Action: "android.intent.action.TIMEZONE_CHANGED"
+      android.intent.action.ACTION_POWER_CONNECTED:
+        70c64f3 lb.kiral.fatura/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy filter dfb35b0
+          Action: "android.intent.action.ACTION_POWER_CONNECTED"
+          Action: "android.intent.action.ACTION_POWER_DISCONNECTED"
+      androidx.work.diagnostics.REQUEST_DIAGNOSTICS:
+        a62a747 lb.kiral.fatura/androidx.work.impl.diagnostics.DiagnosticsReceiver filter 2e30b74
+          Action: "androidx.work.diagnostics.REQUEST_DIAGNOSTICS"
+      androidx.work.impl.background.systemalarm.UpdateProxies:
+        b21b761 lb.kiral.fatura/androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver filter 940d286
+          Action: "androidx.work.impl.background.systemalarm.UpdateProxies"
+
+Permissions:
+  Permission [lb.kiral.fatura.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION] (1dd16ac):
+    sourcePackage=lb.kiral.fatura
+    uid=10167 gids=null type=0 prot=signature
+    perm=Permission{77b1a3c lb.kiral.fatura.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION}
+
+Registered ContentProviders:
+  lb.kiral.fatura/androidx.core.content.FileProvider:
+    Provider{7d0a3c5 lb.kiral.fatura/androidx.core.content.FileProvider}
+  lb.kiral.fatura/androidx.startup.InitializationProvider:
+    Provider{519f11a lb.kiral.fatura/androidx.startup.InitializationProvider}
+
+ContentProvider Authorities:
+  [lb.kiral.fatura.androidx-startup]:
+    Provider{519f11a lb.kiral.fatura/androidx.startup.InitializationProvider}
+      applicationInfo=ApplicationInfo{79dc44b lb.kiral.fatura}
+  [lb.kiral.fatura.fileprovider]:
+    Provider{7d0a3c5 lb.kiral.fatura/androidx.core.content.FileProvider}
+      applicationInfo=ApplicationInfo{cfd9e28 lb.kiral.fatura}
+
+Key Set Manager:
+  [lb.kiral.fatura]
+      Signing KeySets: 35
+
+Packages:
+  Package [lb.kiral.fatura] (18f4a0f):
+    userId=10167
+    pkg=Package{91cb741 lb.kiral.fatura}
+    codePath=/data/app/~~8HHrftu9XEky9sVaAZYSYg==/lb.kiral.fatura-dMNaRBMC0fRQmlC5_2-XlA==
+    resourcePath=/data/app/~~8HHrftu9XEky9sVaAZYSYg==/lb.kiral.fatura-dMNaRBMC0fRQmlC5_2-XlA==
+    legacyNativeLibraryDir=/data/app/~~8HHrftu9XEky9sVaAZYSYg==/lb.kiral.fatura-dMNaRBMC0fRQmlC5_2-XlA==/lib
+    primaryCpuAbi=x86_64
+    secondaryCpuAbi=null
+    versionCode=30 minSdk=26 targetSdk=35
+    versionName=0.0.9
+    splits=[base]
+    apkSigningVersion=2
+    applicationInfo=ApplicationInfo{91cb741 lb.kiral.fatura}
+    flags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PARTIALLY_DIRECT_BOOT_AWARE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    queriesPackages=[]
+    dataDir=/data/user/0/lb.kiral.fatura
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    timeStamp=2026-12-17 10:57:16
+    firstInstallTime=2026-12-17 10:53:11
+    lastUpdateTime=2026-12-17 10:57:16
+    signatures=PackageSignatures{e5604e6 version:2, signatures:[e61be973], past signatures:[]}
+    installPermissionsFixed=true
+    pkgFlags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]
+    declared permissions:
+      lb.kiral.fatura.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: prot=signature, INSTALLED
+    requested permissions:
+      android.permission.INTERNET
+      android.permission.POST_NOTIFICATIONS
+      android.permission.REQUEST_INSTALL_PACKAGES
+      android.permission.WAKE_LOCK
+      android.permission.ACCESS_NETWORK_STATE
+      android.permission.RECEIVE_BOOT_COMPLETED
+      android.permission.FOREGROUND_SERVICE
+      lb.kiral.fatura.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+    install permissions:
+      android.permission.FOREGROUND_SERVICE: granted=true
+      android.permission.RECEIVE_BOOT_COMPLETED: granted=true
+      android.permission.INTERNET: granted=true
+      android.permission.ACCESS_NETWORK_STATE: granted=true
+      lb.kiral.fatura.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: granted=true
+      android.permission.WAKE_LOCK: granted=true
+    User 0: ceDataInode=131196 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false
+      gids=[3003]
+      runtime permissions:
+      enabledComponents:
+        androidx.work.impl.background.systemjob.SystemJobService
+
+Queries:
+  system apps queryable: false
+  queries via package name:
+    lb.kiral.fatura:
+      lb.kiral.fatura.test
+    lb.kiral.fatura.test:
+      lb.kiral.fatura
+  queries via intent:
+  queryable via interaction:
+    User 0:
+      [com.android.dynsystem,com.android.server.telecom,com.android.emulator.multidisplay,com.android.location.fused,com.android.providers.settings,com.android.inputdevices,android,com.android.keychain,com.android.wallpaperbackup,com.android.settings,com.android.localtransport]:
+        lb.kiral.fatura
+      com.google.android.inputmethod.latin:
+        lb.kiral.fatura
+
+Package Changes:
+  Sequence number=366
+  User 0:
+    seq=0, package=com.google.android.permissioncontroller
+    seq=1, package=com.android.systemui
+    seq=5, package=com.google.android.inputmethod.latin
+    seq=10, package=com.google.android.sdksetup
+    seq=42, package=com.google.android.apps.youtube.music
+    seq=43, package=com.google.android.cellbroadcastreceiver
+    seq=144, package=com.google.android.apps.docs
+    seq=201, package=com.google.android.apps.messaging
+    seq=264, package=com.google.android.partnersetup
+    seq=297, package=com.android.settings
+    seq=307, package=com.google.android.gsf
+    seq=309, package=com.google.android.calendar
+    seq=310, package=com.android.camera2
+    seq=311, package=com.android.nfc
+    seq=312, package=com.android.stk
+    seq=314, package=com.android.traceur
+    seq=317, package=com.google.android.apps.photos
+    seq=318, package=com.google.android.apps.wellbeing
+    seq=334, package=com.google.android.apps.maps
+    seq=335, package=com.android.vending
+    seq=336, package=com.google.android.youtube
+    seq=339, package=com.google.android.projection.gearhead
+    seq=340, package=com.google.android.setupwizard
+    seq=347, package=com.google.android.videos
+    seq=359, package=com.google.android.gms
+    seq=360, package=com.google.android.gm
+    seq=362, package=lb.kiral.fatura.test
+    seq=364, package=com.google.android.googlequicksearchbox
+    seq=365, package=lb.kiral.fatura
+
+
+Dexopt state:
+  [lb.kiral.fatura]
+    path: /data/app/~~8HHrftu9XEky9sVaAZYSYg==/lb.kiral.fatura-dMNaRBMC0fRQmlC5_2-XlA==/base.apk
+      x86_64: [status=run-from-apk] [reason=unknown]
+
+
+Compiler stats:
+  [lb.kiral.fatura]
+    (No recorded stats)
+
+APEX session state:
+
+Active APEX packages:
+
+
+Inactive APEX packages:
+
+
+Factory APEX packages:
+
+
