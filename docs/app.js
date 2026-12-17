@@ -432,7 +432,8 @@ function renderFonts() {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = name;
-    b.style.fontFamily = "'" + name + "', sans-serif";
+    // The label stays in the page's own font, like the phone's chips: three names each set in a
+    // different face read as three different sizes in one row.
     if ((state.settings.sheet.font || 'ALMARAI') === key) b.classList.add('on');
     b.addEventListener('click', () => {
       state.settings.sheet.font = key;

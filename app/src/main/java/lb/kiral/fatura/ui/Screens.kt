@@ -75,8 +75,6 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -91,7 +89,6 @@ import lb.kiral.fatura.Invoice
 import lb.kiral.fatura.Money
 import lb.kiral.fatura.DEFAULT_TERMS
 import lb.kiral.fatura.PaperSize
-import lb.kiral.fatura.R
 import lb.kiral.fatura.LogoPlace
 import lb.kiral.fatura.LogoSize
 import lb.kiral.fatura.SheetFont
@@ -323,8 +320,11 @@ private fun CustomiseSheet(
             SheetFont.entries.forEach { font ->
                 val chosen = style.font == font
                 Text(
+                    // One label style for all three chips. Drawn in its own face, each name sat at a
+                    // different size and weight, and the row read as three unrelated buttons. The
+                    // face is not lost: choosing a chip redraws the page above in that font at once.
                     font.title,
-                    style = FaturaType.bodyMd.copy(fontFamily = sheetFontFamily(font)),
+                    style = FaturaType.bodyMd,
                     color = if (chosen) Color.White else Navy,
                     modifier = Modifier
                         .weight(1f)
@@ -406,13 +406,6 @@ private fun CustomiseSheet(
             )
         }
     }
-}
-
-/** The family a chip is drawn in, so the name of a font is shown in that font. */
-private fun sheetFontFamily(font: SheetFont): FontFamily = when (font) {
-    SheetFont.ALMARAI -> FontFamily(Font(R.font.almarai_regular))
-    SheetFont.CAIRO -> FontFamily(Font(R.font.cairo))
-    SheetFont.ZAIN -> FontFamily(Font(R.font.zain_regular))
 }
 
 @Composable

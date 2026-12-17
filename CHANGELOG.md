@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.3
+
+- The three font chips in تخصيص are one row again: same width, same label size, same interface
+  font, centred. Each name used to be drawn in its own face, so «Zain», «Cairo» and «Almarai» came
+  out at three different sizes and weights and the row looked uneven. The face is still one tap
+  away, on the page above the sheet.
+- The web page's font buttons follow the same rule.
+
 ## 0.8.2
 
 - The shop mark has a size and a place. «الحجم» in the تخصيص sheet is صغير / متوسط / كبير (26, 36 and
