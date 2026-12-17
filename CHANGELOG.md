@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.2
+
+- The shop mark has a size and a place. «الحجم» in the تخصيص sheet is صغير / متوسط / كبير (26, 36 and
+  46mm wide on A4) and «الموضع» is يمين / وسط / يسار, plus «بدون لوغو» to print the header without one.
+  The mark keeps its own shape at every step.
+- On the 80mm receipt the three places move the mark inside the column and the shop name stays centred
+  under it; the sizes scale down to 20, 28 and 36mm, because a name beside the mark there wraps into
+  three lines and breaks the header.
+
 ## 0.8.1
 
 - The shop mark prints at its proper size. It was drawn into a fixed square that ignored the image's
