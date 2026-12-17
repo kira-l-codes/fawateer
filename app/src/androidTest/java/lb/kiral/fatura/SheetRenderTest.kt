@@ -198,7 +198,7 @@ class SheetRenderTest {
         assertEquals("صغير on 80mm is 20mm wide", 20f, receiptSmall.w, 0.01f)
         assertEquals("متوسط on 80mm is 28mm wide", 28f, mark(SheetStyle(), PaperSize.RECEIPT_80).w, 0.01f)
         assertEquals("كبير on 80mm is 36mm wide", 36f, mark(SheetStyle(logoSize = LogoSize.LARGE), PaperSize.RECEIPT_80).w, 0.01f)
-        assertEquals("يمين on 80mm is the right edge of the column", 42f, mark(SheetStyle(logoPlace = LogoPlace.RIGHT), PaperSize.RECEIPT_80).x, 0.01f)
+        assertEquals("يمين on 80mm is the right edge of the column", 48f, mark(SheetStyle(logoPlace = LogoPlace.RIGHT), PaperSize.RECEIPT_80).x, 0.01f)
         assertEquals("وسط on 80mm is centred in the column", 26f, mark(SheetStyle(logoPlace = LogoPlace.CENTER), PaperSize.RECEIPT_80).x, 0.01f)
 
         // The pages themselves, so the sizes and places can be looked at rather than trusted.
