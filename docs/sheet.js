@@ -178,6 +178,17 @@ function invoiceTotals(inv) {
  * Lays one sheet out and hands back the operations that describe it.
  * inv: the invoice, set: the shop settings (with set.sheet holding the switches).
  */
+/**
+ * The largest copy of a mark of the given width/height ratio that fits a box, centred in it. The
+ * mark is fitted, never stretched: a wide shop mark squeezed into a square prints too small to read.
+ */
+function fitLogo(boxW, boxH, aspect) {
+  if (!aspect || aspect <= 0) return [0, 0, boxW, boxH];
+  const w = Math.min(boxW, boxH * aspect);
+  const h = w / aspect;
+  return [(boxW - w) / 2, (boxH - h) / 2, w, h];
+}
+
 function sheetLayout(inv, set, paper) {
   const style = set.sheet || {};
   FACE = { family: FONTS[style.font] || FONTS.ALMARAI, step: WEIGHTS[style.weight] || 0 };
@@ -233,13 +244,16 @@ function sheetLayout(inv, set, paper) {
 
     // Shop mark on the right, the shop name and address centred beside it.
     const headTop = y;
-    const logoRoom = style.logo ? 26 : 0;
+    const logoW = 36;
+    const logoH = 22;
+    const logoRoom = style.logo ? logoW + 6 : 0;
     if (style.logo) {
       if (set.logoDataUrl) {
-        image(right - 20, headTop, 20, 20);
+        const f = fitLogo(logoW, logoH, set.logoAspect);
+        image(right - logoW + f[0], headTop + f[1], f[2], f[3]);
       } else {
-        stroke(right - 20, headTop, 20, 20, COL.muted, 0.3, 1.5, true);
-        text('الشعار', right - 10, headTop + 11, 3, COL.muted, false, false, 'center');
+        stroke(right - logoW, headTop, logoW, logoH, COL.muted, 0.3, 1.5, true);
+        text('الشعار', right - logoW / 2, headTop + logoH / 2 + 1, 3, COL.muted, false, false, 'center');
       }
     }
     const centre = left + (contentW - logoRoom) / 2;
@@ -426,15 +440,17 @@ function sheetLayout(inv, set, paper) {
     }
 
     if (style.logo) {
-      const size = 11;
-      const x = left + contentW / 2 - size / 2;
+      const logoW = 28;
+      const logoH = 12;
+      const x = left + contentW / 2 - logoW / 2;
       if (set.logoDataUrl) {
-        image(x, y, size, size);
+        const f = fitLogo(logoW, logoH, set.logoAspect);
+        image(x + f[0], y + f[1], f[2], f[3]);
       } else {
-        stroke(x, y, size, size, COL.muted, 0.25, 1, true);
-        text('الشعار', left + contentW / 2, y + 6.2, 2.2, COL.muted, false, false, 'center');
+        stroke(x, y, logoW, logoH, COL.muted, 0.25, 1, true);
+        text('الشعار', left + contentW / 2, y + logoH / 2 + 1, 2.2, COL.muted, false, false, 'center');
       }
-      y += size + 3;
+      y += logoH + 3;
     }
 
     const business = String(set.businessName || '').trim() || type.title;

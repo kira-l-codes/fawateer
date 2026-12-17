@@ -307,6 +307,7 @@ el('f-logo').addEventListener('change', (e) => {
 
 el('btnClearLogo').addEventListener('click', () => {
   state.settings.logoDataUrl = '';
+  state.settings.logoAspect = 0;
   logoImage = null;
   el('f-logo').value = '';
   el('logoState').textContent = 'لا شعار';
@@ -322,10 +323,13 @@ function loadLogo(done) {
   const img = new Image();
   img.onload = () => {
     logoImage = img;
+    // The sheet fits the mark in its own shape, so the layout needs to know that shape.
+    state.settings.logoAspect = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0;
     if (done) done();
   };
   img.onerror = () => {
     logoImage = null;
+    state.settings.logoAspect = 0;
     if (done) done();
   };
   img.src = state.settings.logoDataUrl;

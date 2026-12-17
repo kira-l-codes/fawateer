@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.1
+
+- The shop mark prints at its proper size. It was drawn into a fixed square that ignored the image's
+  own shape, so a wide mark (a symbol with the shop's name beside it) printed as a small square. It is
+  now fitted into the header box in its own shape: 36mm wide by 22mm tall on A4, 28mm by 12mm on 80mm,
+  and a square mark is still as tall as the box.
+
 ## 0.8.0
 
 - The invoice has type of its own: «تخصيص» beside the paper switch opens one sheet with three groups —
