@@ -543,8 +543,9 @@ class EvidenceTest {
     @Test
     fun savedListFromThisBuild() {
         rule.waitForIdle()
-        // The splash holds the app for a beat on a cold start, so give the list time to appear rather
-        // than pressing back into a screen that is not there yet.
+        // A cold start shows the splash first, and back pressed during it leaves the app instead of
+        // going up a screen: wait it out on the real clock before touching back.
+        Thread.sleep(lb.kiral.fatura.ui.SplashMillis + 500)
         val deadline = System.currentTimeMillis() + 8000
         while (System.currentTimeMillis() < deadline && !onScreen("ابحث برقم الفاتورة أو اسم الزبون")) {
             runCatching { tapDesc("رجوع") }
@@ -599,6 +600,7 @@ class EvidenceTest {
         // The app opens on its splash and then on the list, and a sweep test starts wherever the one
         // before it left the app. So wait for the list rather than assuming a number of frames: back
         // out of whatever is showing until the search field is there.
+        Thread.sleep(lb.kiral.fatura.ui.SplashMillis + 500)
         val deadline = System.currentTimeMillis() + 8000
         while (System.currentTimeMillis() < deadline) {
             if (onScreen("ابحث برقم الفاتورة أو اسم الزبون")) return
