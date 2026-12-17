@@ -182,6 +182,9 @@ function invoiceTotals(inv) {
  * The largest copy of a mark of the given width/height ratio that fits a box, centred in it. The
  * mark is fitted, never stretched: a wide shop mark squeezed into a square prints too small to read.
  */
+// The three size steps, as [A4 width, A4 height, 80mm width, 80mm height] in millimetres.
+const LOGO_SIZES = { SMALL: [26, 16, 20, 9], MEDIUM: [36, 22, 28, 12], LARGE: [46, 28, 36, 15] };
+
 function fitLogo(boxW, boxH, aspect) {
   if (!aspect || aspect <= 0) return [0, 0, boxW, boxH];
   const w = Math.min(boxW, boxH * aspect);
@@ -244,22 +247,30 @@ function sheetLayout(inv, set, paper) {
 
     // Shop mark on the right, the shop name and address centred beside it.
     const headTop = y;
-    const logoW = 36;
-    const logoH = 22;
-    const logoRoom = style.logo ? logoW + 6 : 0;
+    const size = LOGO_SIZES[style.logoSize] || LOGO_SIZES.MEDIUM;
+    const logoW = size[0];
+    const logoH = size[1];
+    const place = style.logoPlace || 'RIGHT';
+    const stacked = place === 'CENTER';
+    const logoRoom = style.logo && !stacked ? logoW + 6 : 0;
+    let logoBottom = headTop;
     if (style.logo) {
+      const boxX = place === 'RIGHT' ? right - logoW : place === 'LEFT' ? left : left + (contentW - logoW) / 2;
       if (set.logoDataUrl) {
         const f = fitLogo(logoW, logoH, set.logoAspect);
-        image(right - logoW + f[0], headTop + f[1], f[2], f[3]);
+        image(boxX + f[0], headTop + f[1], f[2], f[3]);
       } else {
-        stroke(right - logoW, headTop, logoW, logoH, COL.muted, 0.3, 1.5, true);
-        text('الشعار', right - logoW / 2, headTop + logoH / 2 + 1, 3, COL.muted, false, false, 'center');
+        stroke(boxX, headTop, logoW, logoH, COL.muted, 0.3, 1.5, true);
+        text('الشعار', boxX + logoW / 2, headTop + logoH / 2 + 1, 3, COL.muted, false, false, 'center');
       }
+      logoBottom = headTop + logoH;
     }
-    const centre = left + (contentW - logoRoom) / 2;
+    const nameLeft = style.logo && place === 'LEFT' ? left + logoRoom : left;
+    const nameWidth = contentW - logoRoom;
+    const centre = nameLeft + nameWidth / 2;
     const business = String(set.businessName || '').trim() || type.title;
-    let ty = headTop + 5.6;
-    wrapText(business, 5.4, true, false, contentW - logoRoom).forEach((l) => {
+    let ty = stacked ? logoBottom + 5 : headTop + 5.6;
+    wrapText(business, 5.4, true, false, nameWidth).forEach((l) => {
       text(l, centre, ty, 5.4, INK, true, false, 'center');
       ty += 6.2;
     });
@@ -440,15 +451,17 @@ function sheetLayout(inv, set, paper) {
     }
 
     if (style.logo) {
-      const logoW = 28;
-      const logoH = 12;
-      const x = left + contentW / 2 - logoW / 2;
+      const size = LOGO_SIZES[style.logoSize] || LOGO_SIZES.MEDIUM;
+      const logoW = size[2];
+      const logoH = size[3];
+      const place = style.logoPlace || 'RIGHT';
+      const x = place === 'RIGHT' ? left + contentW - logoW : place === 'LEFT' ? left : left + contentW / 2 - logoW / 2;
       if (set.logoDataUrl) {
         const f = fitLogo(logoW, logoH, set.logoAspect);
         image(x + f[0], y + f[1], f[2], f[3]);
       } else {
         stroke(x, y, logoW, logoH, COL.muted, 0.25, 1, true);
-        text('الشعار', left + contentW / 2, y + logoH / 2 + 1, 2.2, COL.muted, false, false, 'center');
+        text('الشعار', x + logoW / 2, y + logoH / 2 + 1, 2.2, COL.muted, false, false, 'center');
       }
       y += logoH + 3;
     }

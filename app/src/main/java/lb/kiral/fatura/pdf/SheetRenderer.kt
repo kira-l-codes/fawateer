@@ -10,6 +10,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import lb.kiral.fatura.Invoice
 import lb.kiral.fatura.PaperSize
+import lb.kiral.fatura.LogoPlace
 import lb.kiral.fatura.SheetStyle
 import lb.kiral.fatura.data.Settings
 import lb.kiral.fatura.formatDate
@@ -198,36 +199,50 @@ class SheetRenderer(
             y += 16f
         }
 
-        // Shop mark on the right, the address block centred beside it. The box is the room the
-        // header gives the mark, not the size of the mark: the mark fills it in its own shape.
+        // The shop mark: how big it is comes from the size step, where it sits from the place step.
+        // يمين and يسار keep the mark beside the name, with the name centred in what is left; وسط
+        // puts the mark on its own line above the name, which is the only way it can be centred
+        // without the two overlapping.
         val headTop = y
         var addressBottom = headTop
-        val logoW = 36f
-        val logoH = 22f
+        val logoW = style.logoSize.a4W
+        val logoH = style.logoSize.a4H
+        val stacked = style.logoPlace == LogoPlace.CENTER
+        val sideRoom = if (style.logo && !stacked) logoW + 6f else 0f
+        var logoBottom = headTop
         if (style.logo) {
+            val boxX = when (style.logoPlace) {
+                LogoPlace.RIGHT -> right - logoW
+                LogoPlace.LEFT -> left
+                LogoPlace.CENTER -> left + (contentW - logoW) / 2f
+            }
             if (logo != null) {
                 val fit = fitted(logo.width, logo.height, logoW, logoH)
-                ops.add(SheetOp.Image(right - logoW + fit[0], headTop + fit[1], fit[2], fit[3]))
+                ops.add(SheetOp.Image(boxX + fit[0], headTop + fit[1], fit[2], fit[3]))
             } else {
                 ops.add(
                     SheetOp.Rect(
-                        right - logoW, headTop, logoW, logoH, MUTED,
+                        boxX, headTop, logoW, logoH, MUTED,
                         radius = 1.5f, stroke = true, strokeWidth = 0.3f, dashed = true
                     )
                 )
-                text("الشعار", right - logoW / 2f, headTop + logoH / 2f + 1f, paint(3f, MUTED), Align.CENTER)
+                text("الشعار", boxX + logoW / 2f, headTop + logoH / 2f + 1f, paint(3f, MUTED), Align.CENTER)
             }
+            logoBottom = headTop + logoH
         }
         val namePaint = paint(5.4f, ink, true)
         val linePaint = paint(3.2f, MUTED)
         val business = settings.businessName.ifBlank { invoice.type.title }
-        var ty = headTop + 5.6f
-        wrap(business, namePaint, if (style.logo) contentW - (logoW + 6f) else contentW).forEach {
-            text(it, left + (contentW - if (style.logo) (logoW + 6f) else 0f) / 2f, ty, namePaint, Align.CENTER)
+        val nameLeft = if (style.logo && style.logoPlace == LogoPlace.LEFT) left + sideRoom else left
+        val nameWidth = contentW - sideRoom
+        val nameCentre = nameLeft + nameWidth / 2f
+        var ty = if (stacked) logoBottom + 5f else headTop + 5.6f
+        wrap(business, namePaint, nameWidth).forEach {
+            text(it, nameCentre, ty, namePaint, Align.CENTER)
             ty += 6.2f
         }
         if (style.address) {
-            val centre = left + (contentW - if (style.logo) (logoW + 6f) else 0f) / 2f
+            val centre = nameCentre
             val linePaint2 = paint(3.2f, MUTED)
             settings.address.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.forEach { addressLine ->
                 text(addressLine, centre, ty, linePaint2, Align.CENTER)
@@ -241,7 +256,7 @@ class SheetRenderer(
                 ty += 4.4f
             }
         }
-        addressBottom = maxOf(headTop + if (style.logo) logoH else 0f, ty)
+        addressBottom = maxOf(logoBottom, ty)
         y = addressBottom + 6f
 
         // The amount-due box, and the customer beside it.
@@ -420,9 +435,15 @@ class SheetRenderer(
         }
 
         if (style.logo) {
-            val logoW = 28f
-            val logoH = 12f
-            val x = left + contentW / 2f - logoW / 2f
+            // The receipt header is one centred column: the place step moves the mark inside it and
+            // the name stays centred under it, because a name squeezed beside the mark wraps here.
+            val logoW = style.logoSize.mmW
+            val logoH = style.logoSize.mmH
+            val x = when (style.logoPlace) {
+                LogoPlace.RIGHT -> left + contentW - logoW
+                LogoPlace.LEFT -> left
+                LogoPlace.CENTER -> left + contentW / 2f - logoW / 2f
+            }
             if (logo != null) {
                 val fit = fitted(logo.width, logo.height, logoW, logoH)
                 ops.add(SheetOp.Image(x + fit[0], y + fit[1], fit[2], fit[3]))
@@ -433,7 +454,7 @@ class SheetRenderer(
                         radius = 1f, stroke = true, strokeWidth = 0.25f, dashed = true
                     )
                 )
-                text("الشعار", left + contentW / 2f, y + logoH / 2f + 1f, paint(2.2f, MUTED), Align.CENTER)
+                text("الشعار", x + logoW / 2f, y + logoH / 2f + 1f, paint(2.2f, MUTED), Align.CENTER)
             }
             y += logoH + 3f
         }

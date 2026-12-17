@@ -25,6 +25,8 @@ function styleOf(template) {
     band: true,
     bandColor: '#FF12263A',
     logo: true,
+    logoSize: 'MEDIUM',
+    logoPlace: 'RIGHT',
     address: true,
     amountBox: true,
     ruled: true,
@@ -337,6 +339,14 @@ function loadLogo(done) {
 
 // ------------------------------------------------------------------ switches
 
+// The mark's size and place, the same two steps the phone app offers.
+document.querySelectorAll('[data-logo]').forEach((pick) => {
+  pick.addEventListener('change', () => {
+    state.settings.sheet[pick.dataset.logo] = pick.value;
+    render();
+  });
+});
+
 document.querySelectorAll('[data-sw]').forEach((box) => {
   box.addEventListener('change', () => {
     state.settings.sheet[box.dataset.sw] = box.checked;
@@ -645,6 +655,9 @@ function syncForm() {
   el('logoState').textContent = state.settings.logoDataUrl ? 'الشعار محفوظ' : 'لا شعار';
   document.querySelectorAll('[data-sw]').forEach((box) => {
     box.checked = !!state.settings.sheet[box.dataset.sw];
+  });
+  document.querySelectorAll('[data-logo]').forEach((pick) => {
+    pick.value = state.settings.sheet[pick.dataset.logo] || '';
   });
   document.querySelectorAll('#types button').forEach((x) => x.classList.toggle('on', x.dataset.type === state.type));
   document.querySelectorAll('#papers button').forEach((x) => x.classList.toggle('on', x.dataset.paper === state.settings.paper));

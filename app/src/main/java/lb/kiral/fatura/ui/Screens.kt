@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -91,6 +92,8 @@ import lb.kiral.fatura.Money
 import lb.kiral.fatura.DEFAULT_TERMS
 import lb.kiral.fatura.PaperSize
 import lb.kiral.fatura.R
+import lb.kiral.fatura.LogoPlace
+import lb.kiral.fatura.LogoSize
 import lb.kiral.fatura.SheetFont
 import lb.kiral.fatura.SheetStyle
 import lb.kiral.fatura.SheetWeight
@@ -287,8 +290,12 @@ private fun CustomiseSheet(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            // Five groups would fill the screen on their own; the sheet takes the lower part of it and
+            // scrolls, so the page he is changing stays in sight above.
+            .fillMaxHeight(0.62f)
             .background(Surface, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .padding(start = Dimens.gutter, end = Dimens.gutter, top = 10.dp, bottom = 20.dp)
+            .verticalScroll(rememberScrollState())
     ) {
         Box(
             modifier = Modifier
@@ -358,6 +365,45 @@ private fun CustomiseSheet(
                         .semantics { contentDescription = ink.title }
                 )
             }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Text("الحجم", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+        Spacer(Modifier.height(6.dp))
+        SegmentedControl(
+            options = LogoSize.entries.map { it.title to (style.logoSize == it) },
+            onSelect = { index -> onChange(style.copy(logoSize = LogoSize.entries[index])) },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(Modifier.height(12.dp))
+        Text("الموضع", style = FaturaType.small, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Right)
+        Spacer(Modifier.height(6.dp))
+        SegmentedControl(
+            options = LogoPlace.entries.map { it.title to (style.logoPlace == it) },
+            onSelect = { index -> onChange(style.copy(logoPlace = LogoPlace.entries[index])) },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(Modifier.height(10.dp))
+        // «بدون لوغو» is the sheet's own logo switch, said the way he asked for it: on means the
+        // header prints without a mark at all.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "بدون لوغو",
+                style = FaturaType.bodyMd,
+                color = Navy,
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Right
+            )
+            Switch(
+                checked = !style.logo,
+                onCheckedChange = { without -> onChange(style.copy(logo = !without)) },
+                colors = SwitchDefaults.colors(checkedTrackColor = Orange)
+            )
         }
     }
 }
